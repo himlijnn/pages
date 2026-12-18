@@ -91,7 +91,7 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
                     }}
                     placeholder={
                         fileDigest
-                            ? `已选择文件: ${fileDigest.name}`
+                            ? `[文件] ${fileDigest.name}`
                             : (placeholder ?? '输入内容或上传文件')
                     }
                     aria-label="MD5 输入文本"
@@ -247,7 +247,7 @@ export default function ToolsHub({ tools }: Props) {
                         value={query}
                         maxLength={MAX_INPUT_LEN}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="搜索工具名称、描述或标签…"
+                        placeholder="搜索工具名称或标签…"
                         aria-label="搜索工具"
                         block
                     />

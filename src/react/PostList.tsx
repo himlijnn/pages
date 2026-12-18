@@ -212,7 +212,7 @@ export default function PostList({ posts }: Props) {
                                 onChange={(e) => {
                                     setQuery(e.target.value);
                                 }}
-                                placeholder="搜索标题或内容…"
+                                placeholder="搜索内容或标签…"
                                 aria-label="搜索博客"
                                 block
                             />

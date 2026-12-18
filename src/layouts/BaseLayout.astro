@@ -30,7 +30,13 @@ const pageTitle =
         : title
           ? `${title}${SITE.titleSuffix}`
           : SITE.homeTitle;
-const pageDescription = description ?? SITE.homeDescription;
+const pageDescription =
+    description ?? (isHome || !title ? SITE.homeDescription : `${title} - ${SITE.homeTitle}`);
+
+// 规范 URL：统一使用 https://lijnn.fyi + 带尾斜杠路径（与静态资源托管的 auto-trailing-slash 行为一致）
+const rawPath = Astro.url.pathname.replace(/index\.html$/, '');
+const canonicalPath = rawPath.endsWith('/') ? rawPath : `${rawPath}/`;
+const canonicalUrl = new URL(canonicalPath, SITE.url).href;
 ---
 
 <!doctype html>
@@ -50,6 +56,14 @@ const pageDescription = description ?? SITE.homeDescription;
         <ClientRouter />
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
+        <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:type" content={pageType === 'article' ? 'article' : 'website'} />
+        <meta property="og:site_name" content={SITE.homeTitle} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={pageDescription} />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:locale" content="zh_CN" />
+        <meta name="twitter:card" content="summary" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="alternate icon" type="image/png" href="/favicon.png" />
         <link rel="sitemap" href="/sitemap.xml" />

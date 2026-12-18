@@ -2139,8 +2139,20 @@ html[data-color-mode='dark'] .astro-code span {
     margin-left: 0;
 }
 
-.tool-card--instant:hover {
+.tool-card.tool-card--instant {
+    cursor: default;
+}
+
+.tool-card.tool-card--instant:hover,
+.tool-card.tool-card--instant:focus-visible {
+    border-color: var(--borderColor-default);
     background-color: var(--bgColor-default);
+    box-shadow: var(--shadow-card-rest);
+}
+
+.tool-card.tool-card--instant:hover .tool-card__title,
+.tool-card.tool-card--instant:focus-visible .tool-card__title {
+    color: var(--fgColor-default);
 }
 
 .tool-instant {
@@ -2425,6 +2437,12 @@ html[data-color-mode='dark'] .astro-code span {
     font-size: var(--text-body-size-large, 1rem);
     font-weight: 600;
     color: var(--fgColor-default);
+}
+
+.codec-tool__file-meta {
+    font-weight: 400;
+    color: var(--fgColor-muted);
+    font-size: var(--text-body-size-medium, 0.875rem);
 }
 
 .codec-tool__btns {

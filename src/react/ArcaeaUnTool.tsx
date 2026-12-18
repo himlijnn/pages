@@ -92,7 +92,10 @@ export default function ArcaeaUnTool() {
             <div className="codec-tool__panel">
                 <div className="codec-tool__bar">
                     <label className="codec-tool__label" htmlFor="un-input">
-                        输入 un(.plist) 内容{fileName ? `（${fileName}）` : ''}
+                        输入 un(.plist) 内容
+                        {fileName && (
+                            <span className="codec-tool__file-meta"> [文件] {fileName}</span>
+                        )}
                     </label>
                     <div className="codec-tool__btns">
                         <input
