@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@astrojs/react": "^4.3.0",
-    "@astrojs/sitemap": "^3.7.7",
     "@primer/octicons-react": "^19.15.0",
     "@primer/primitives": "^11.0.0",
     "@primer/react": "^38.48.0",
@@ -26,8 +25,5 @@
     "rehype-katex": "^7.0.1",
     "remark-emoji": "^5.0.2",
     "remark-math": "^6.0.0"
-  },
-  "devDependencies": {
-    "simple-icons": "^16.39.0"
   }
 }

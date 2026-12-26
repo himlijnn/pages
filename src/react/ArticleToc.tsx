@@ -81,7 +81,6 @@ export default function ArticleToc({ headings }: Props) {
                             className={`timeline-scrubber__tick${idx === activeIdx ? ' is-active' : ''}`}
                             style={{ paddingLeft: `${8 + level * 12}px` }}
                             onClick={() => jumpTo(idx)}
-                            title={h.text}
                         >
                             <span className="timeline-scrubber__label">{h.text}</span>
                         </button>

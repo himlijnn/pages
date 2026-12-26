@@ -23,7 +23,7 @@ function compareKeysDesc(k1: string, k2: string): number {
     return 0;
 }
 
-function parseAndSortUn(xml: string): { pairs: UnPair[]; result: string; hash: string } {
+function parseAndSortUn(xml: string): { result: string; hash: string } {
     const re = /<key>([\s\S]*?)<\/key>\s*<integer>([\s\S]*?)<\/integer>/g;
     const pairs: UnPair[] = [];
     let match: RegExpExecArray | null;
@@ -33,7 +33,7 @@ function parseAndSortUn(xml: string): { pairs: UnPair[]; result: string; hash: s
     pairs.sort((a, b) => compareKeysDesc(a.key, b.key));
     const result = pairs.map((p) => `${p.key}&${p.value}`).join('$');
     const hash = result ? md5(result) : '';
-    return { pairs, result, hash };
+    return { result, hash };
 }
 
 export default function ArcaeaUnTool() {
@@ -43,7 +43,7 @@ export default function ArcaeaUnTool() {
     const [copiedMd5, setCopiedMd5] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const { pairs, result, hash } = useMemo(() => parseAndSortUn(xml), [xml]);
+    const { result, hash } = useMemo(() => parseAndSortUn(xml), [xml]);
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];

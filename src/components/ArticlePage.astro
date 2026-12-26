@@ -47,20 +47,47 @@ if (renderedHtml && avatarMeta) {
 const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
     post.data.pubDate.getMonth() + 1,
 ).padStart(2, '0')} / ${String(post.data.pubDate.getDate()).padStart(2, '0')}`;
+
+const toExcerpt = (md: string) => {
+    const plain = md
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/~~~[\s\S]*?~~~/g, ' ')
+        .replace(/\$\$[\s\S]*?\$\$/g, ' ')
+        .replace(/\$[^$\n]+\$/g, ' ')
+        .replace(/^\s*>.*$/gm, '')
+        .replace(/^\s*\[\^[^\]]+\]:.*$/gm, '')
+        .replace(/\[\^[^\]]+\]/g, '')
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/^\s*#{1,6}\s+.*$/gm, '')
+        .replace(/^\s*([-*_])\s*(\1\s*){2,}$/gm, ' ')
+        .replace(/^\s*[-*+]\s+(\[[ xX]\]\s+)?/gm, '')
+        .replace(/^\s*\d+\.\s+/gm, '')
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+        .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
+        .replace(/https?:\/\/\S+/g, ' ')
+        .replace(/[`*~_#|\\]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return plain.length > 150 ? `${plain.slice(0, 150)}…` : plain;
+};
+
+const metaDescription =
+    post.data.description ?? fallbackDescription ?? (toExcerpt(post.body ?? '') || undefined);
 ---
 
 <PageShell
     title={post.data.title}
-    description={post.data.description ?? fallbackDescription}
+    description={metaDescription}
     article={true}
+    ogType={post.id === 'about' ? 'website' : 'article'}
 >
     <article class="post-page">
         {showBack && (
             <a
                 class="post-page__back"
-                href="/blogs"
+                href="/blogs/"
                 aria-label="返回博客"
-                title="返回博客"
             >
                 <ArrowLeftIcon size={18} />
             </a>
@@ -106,7 +133,7 @@ const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
                 aria-label="上下篇切换"
             >
                 {prevPost ? (
-                    <a class="post-pager__card" href={`/blogs/${prevPost.id}`}>
+                    <a class="post-pager__card" href={`/blogs/${prevPost.id}/`}>
                         <span class="post-pager__dir">
                             <ArrowLeftIcon size={14} />
                             <span>Prev</span>
@@ -120,7 +147,7 @@ const dateStr = `${post.data.pubDate.getFullYear()} / ${String(
                 {nextPost && (
                     <a
                         class="post-pager__card post-pager__card--next"
-                        href={`/blogs/${nextPost.id}`}
+                        href={`/blogs/${nextPost.id}/`}
                     >
                         <span class="post-pager__dir">
                             <span>Next</span>

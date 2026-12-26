@@ -30,19 +30,6 @@ interface Props {
 
 const MAX_INPUT_LEN = 65535;
 
-function bytesToBase64(bytes: Uint8Array): string {
-    let bin = '';
-    for (const b of bytes) bin += String.fromCharCode(b);
-    return btoa(bin);
-}
-
-function base64ToBytes(b64: string): Uint8Array {
-    const bin = atob(b64.trim());
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return bytes;
-}
-
 function InstantMd5Box({ placeholder }: { placeholder?: string }) {
     const [val, setVal] = useState('');
     const [fileDigest, setFileDigest] = useState<{ name: string; hash: string } | null>(null);
@@ -108,7 +95,6 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
                     type="button"
                     className={`tool-instant__upload${fileDigest ? ' is-active' : ''}`}
                     onClick={() => fileInputRef.current?.click()}
-                    title={fileDigest ? `已选文件：${fileDigest.name}（点击更换）` : '上传文件计算 MD5'}
                     aria-label="上传文件"
                 >
                     <UploadIcon size={14} />
@@ -121,9 +107,9 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
                     className={`tool-instant__switch${upper ? ' is-active' : ''}`}
                     onClick={() => setUpper((v) => !v)}
                     aria-pressed={upper}
-                    title={'切换大写或小写'}
+                    aria-label="切换大写或小写"
                 >
-                    {upper ? 'A' : 'A'}
+                    A
                 </button>
                 <button
                     type="button"
@@ -131,83 +117,6 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
                     onClick={copyDigest}
                     disabled={!digest}
                     aria-label="复制 MD5 结果"
-                    title="复制"
-                >
-                    {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-                </button>
-            </div>
-        </div>
-    );
-}
-
-function InstantBase64Box({ placeholder }: { placeholder?: string }) {
-    const [val, setVal] = useState('');
-    const [decode, setDecode] = useState(false);
-    const [copied, setCopied] = useState(false);
-
-    const { result, error } = useMemo(() => {
-        if (!val) return { result: '', error: '' };
-        try {
-            if (decode) {
-                const text = new TextDecoder('utf-8', { fatal: true }).decode(
-                    base64ToBytes(val),
-                );
-                return { result: text, error: '' };
-            }
-            return {
-                result: bytesToBase64(new TextEncoder().encode(val)),
-                error: '',
-            };
-        } catch {
-            return { result: '', error: '无效的 Base64 输入' };
-        }
-    }, [val, decode]);
-
-    const copyResult = async () => {
-        if (!result) return;
-        try {
-            await navigator.clipboard.writeText(result);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1500);
-        } catch {
-            /* ignore */
-        }
-    };
-
-    return (
-        <div className="tool-instant">
-            <input
-                type="text"
-                className="tool-instant__input"
-                value={val}
-                maxLength={MAX_INPUT_LEN}
-                onChange={(e) => setVal(e.target.value)}
-                placeholder={placeholder ?? '输入文本或 Base64…'}
-                aria-label="Base64 输入文本"
-                spellCheck={false}
-            />
-            <div className="tool-instant__result">
-                <code
-                    className={`tool-instant__code${error ? ' tool-instant__code--err' : ''}`}
-                >
-                    {error || result || '等待输入…'}
-                </code>
-                <button
-                    type="button"
-                    className={`tool-instant__switch${decode ? ' is-active' : ''}`}
-                    onClick={() => setDecode((v) => !v)}
-                    aria-pressed={decode}
-                    title="切换编码或解码"
-                >
-                    {decode ? '解码' : '编码'}
-                </button>
-                <button
-                    type="button"
-                    className={`tool-instant__copy${copied ? ' is-copied' : ''}`}
-                    onClick={copyResult}
-                    disabled={!result}
-                    aria-label="复制 Base64 结果"
-                    title="复制结果"
                 >
                     {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
                 </button>
@@ -235,8 +144,8 @@ export default function ToolsHub({ tools }: Props) {
 
     return (
         <div className="tools-hub">
-            <div className="blog__header primer-enter" style={{ animationDelay: '40ms' }}>
-                <h2 className="blog__title">工具</h2>
+            <div className="blog__header">
+                <h1 className="blog__title">工具</h1>
                 <CounterLabel>{filtered.length}</CounterLabel>
             </div>
 
@@ -292,16 +201,19 @@ export default function ToolsHub({ tools }: Props) {
                                 {tool.id === 'md5' && (
                                     <InstantMd5Box placeholder={tool.placeholder} />
                                 )}
-                                {tool.id === 'base64' && (
-                                    <InstantBase64Box placeholder={tool.placeholder} />
-                                )}
                             </div>
                         ) : (
                             <a
                                 key={tool.id}
                                 className="tool-card primer-enter"
                                 style={{ animationDelay: `${80 + idx * 35}ms` }}
-                                href={tool.href ?? `/tools/${tool.id}`}
+                                href={
+                                    tool.href
+                                        ? tool.href.endsWith('/')
+                                            ? tool.href
+                                            : `${tool.href}/`
+                                        : `/tools/${tool.id}/`
+                                }
                             >
                                 <div className="tool-card__head">
                                     <span className="tool-card__icon" aria-hidden="true">

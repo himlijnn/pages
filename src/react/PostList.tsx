@@ -22,11 +22,12 @@ export interface PostItem {
 
 interface Props {
     posts: PostItem[];
+    isPrimaryPage?: boolean;
 }
 
 type ViewMode = 'card' | 'toc';
 
-export default function PostList({ posts }: Props) {
+export default function PostList({ posts, isPrimaryPage = false }: Props) {
     const [viewMode, setViewMode] = useState<ViewMode>('card');
     const [query, setQuery] = useState('');
     const [activeStopIdx, setActiveStopIdx] = useState(0);
@@ -178,7 +179,11 @@ export default function PostList({ posts }: Props) {
     return (
         <div className="blog">
                 <div className="blog__header">
-                    <h2 className="blog__title">博客</h2>
+                    {isPrimaryPage ? (
+                        <h1 className="blog__title">博客</h1>
+                    ) : (
+                        <h2 className="blog__title">博客</h2>
+                    )}
                     <CounterLabel>{filtered.length}</CounterLabel>
                 </div>
 
@@ -231,7 +236,7 @@ export default function PostList({ posts }: Props) {
                                     key={p.slug}
                                     className="blog-card primer-enter"
                                     style={{ animationDelay: `${idx * 35}ms` }}
-                                    href={`/blogs/${p.slug}`}
+                                    href={`/blogs/${p.slug}/`}
                                 >
                                     {p.cover && (
                                         <img
@@ -298,7 +303,7 @@ export default function PostList({ posts }: Props) {
                                                         <li key={p.slug}>
                                                             <a
                                                                 className="blog__toc-link"
-                                                                href={`/blogs/${p.slug}`}
+                                                                href={`/blogs/${p.slug}/`}
                                                             >
                                                                 <span className="blog__toc-title">
                                                                     {p.title}
@@ -329,17 +334,6 @@ export default function PostList({ posts }: Props) {
                                     {timelineStops[safeStopIdx]?.year} 年{' '}
                                     {timelineStops[safeStopIdx]?.month} 月
                                 </div>
-
-                                <input
-                                    type="range"
-                                    className="timeline-scrubber__range"
-                                    min={0}
-                                    max={timelineStops.length - 1}
-                                    step={1}
-                                    value={safeStopIdx}
-                                    aria-label="拖动选择年月"
-                                    onChange={(e) => jumpToStop(Number(e.target.value))}
-                                />
 
                                 <div
                                     ref={railRef}
@@ -390,7 +384,6 @@ export default function PostList({ posts }: Props) {
                                                 type="button"
                                                 className={`timeline-scrubber__tick${idx === safeStopIdx ? ' is-active' : ''}${isNewYear ? ' is-year' : ''}`}
                                                 onClick={() => jumpToStop(idx)}
-                                                title={`${stop.year} 年 ${stop.month} 月`}
                                             >
                                                 <span className="timeline-scrubber__label">
                                                     {isNewYear

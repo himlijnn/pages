@@ -48,7 +48,6 @@ export default function rehypeCodeCopy() {
                                 type: 'button',
                                 className: ['code-copy-btn'],
                                 'aria-label': '复制代码',
-                                title: '复制代码',
                             },
                             children: [
                                 makeSvg('octicon-copy', COPY_PATHS),

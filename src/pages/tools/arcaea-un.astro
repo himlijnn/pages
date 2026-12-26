@@ -6,7 +6,7 @@ import toolListData from '../../assets/tools/toollist.json';
 import { getTagTone } from '../../utils/tagTone';
 
 const meta = toolListData.tools.find((t) => t.id === 'arcaea-un');
-const title = meta?.title ?? 'Arcaea un 文件计算';
+const title = meta?.title ?? 'Arcaea un_k 计算';
 const description = meta?.description ?? '';
 const tags = meta?.tags ?? [];
 ---
@@ -15,9 +15,8 @@ const tags = meta?.tags ?? [];
     <section class="post-page">
         <a
             class="post-page__back"
-            href="/tools"
+            href="/tools/"
             aria-label="返回工具"
-            title="返回工具"
         >
             <ArrowLeftIcon size={18} />
         </a>

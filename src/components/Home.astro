@@ -93,14 +93,23 @@ function formatRelativeDate(date: Date): string {
         draggable={false}
     />
 
-    <div class="home-stage">
-        <h1 class="home-title"><span>lijnn’s</span><span>blog!</span></h1>
+    <div
+        class="home-stage"
+        aria-hidden={initialBlogOpen ? 'true' : undefined}
+        data-nosnippet={initialBlogOpen ? true : undefined}
+        inert={initialBlogOpen ? true : undefined}
+    >
+        {initialBlogOpen ? (
+            <p class="home-title"><span>lijnn’s</span><span>blog!</span></p>
+        ) : (
+            <h1 class="home-title"><span>lijnn’s</span><span>blog!</span></h1>
+        )}
 
         {recentPosts.length > 0 && (
             <section class="recent-posts" aria-label="最新动态">
                 <p class="recent-posts__label">最新动态</p>
                 {recentPosts.map((post) => (
-                    <a class="recent-card" href={`/blogs/${post.id}`} title={post.data.title}>
+                    <a class="recent-card" href={`/blogs/${post.id}/`}>
                         <span class="recent-card__title">{post.data.title}</span>
                         <time
                             class="recent-card__date"
@@ -112,11 +121,10 @@ function formatRelativeDate(date: Date): string {
                     </a>
                 ))}
                 <a
-                    href="/blogs"
+                    href="/blogs/"
                     class="home-more-btn"
                     id="home-more-blog"
                     aria-label="进入博客"
-                    title="进入博客"
                 >
                     <ChevronDownIcon size={20} />
                 </a>
@@ -177,9 +185,12 @@ function formatRelativeDate(date: Date): string {
         if (!w.__homeSheetBound) {
             w.__homeSheetBound = true;
 
+            const normalizeNavPath = (p: string) => p.replace(/\/+$/, '') || '/';
+
             const setSheet = (open: boolean, push = true) => {
                 const sheet = document.getElementById('blog-sheet');
                 if (!sheet) return;
+                const stage = document.querySelector<HTMLElement>('.home-stage');
                 if (open && sheet.scrollTop !== 0) {
                     sheet.scrollTop = 0;
                 }
@@ -191,9 +202,15 @@ function formatRelativeDate(date: Date): string {
                     open ? 'true' : 'false',
                 );
                 sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
-                document.title = open ? '博客 | lijnn\'s blog!' : "lijnn's blog";
-                const target = open ? '/blogs' : '/';
-                if (push && window.location.pathname.replace(/\/+$/, '') !== target) {
+                sheet.toggleAttribute('inert', !open);
+                if (stage) {
+                    if (open) stage.setAttribute('aria-hidden', 'true');
+                    else stage.removeAttribute('aria-hidden');
+                    stage.toggleAttribute('inert', open);
+                }
+                document.title = open ? "博客 | lijnn's blog!" : "lijnn's blog!";
+                const target = open ? '/blogs/' : '/';
+                if (push && normalizeNavPath(window.location.pathname) !== normalizeNavPath(target)) {
                     window.history.pushState({ blogOpen: open }, '', target);
                 }
                 window.dispatchEvent(
@@ -212,15 +229,17 @@ function formatRelativeDate(date: Date): string {
                     const anchor = (e.target as Element | null)?.closest('a');
                     if (!anchor) return;
                     const href = anchor.getAttribute('href');
-                    if (href && href.startsWith('/blogs/') && sheet.contains(anchor)) {
+                    if (!href) return;
+                    if (href.startsWith('/blogs/') && href !== '/blogs/' && sheet.contains(anchor)) {
                         sessionStorage.setItem('blog-sheet-scroll', String(sheet.scrollTop));
                         return;
                     }
-                    if (href === '/' || href === '/blogs') {
+                    const normHref = normalizeNavPath(href);
+                    if (normHref === '/' || normHref === '/blogs') {
                         e.preventDefault();
                         e.stopPropagation();
                         e.stopImmediatePropagation();
-                        setSheet(href === '/blogs', true);
+                        setSheet(normHref === '/blogs', true);
                     }
                 },
                 { capture: true },
@@ -291,9 +310,14 @@ function formatRelativeDate(date: Date): string {
         class="blog-sheet"
         aria-hidden={initialBlogOpen ? 'false' : 'true'}
         data-nosnippet={initialBlogOpen ? undefined : true}
+        inert={initialBlogOpen ? undefined : true}
     >
         <div class="wrap page-content">
-            <PostList client:load posts={postItems} />
+            {initialBlogOpen ? (
+                <PostList client:load posts={postItems} isPrimaryPage={true} />
+            ) : (
+                <PostList client:only="react" posts={postItems} />
+            )}
         </div>
         <SiteFooter />
     </div>

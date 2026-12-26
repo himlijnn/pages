@@ -15,6 +15,8 @@ interface Props {
     isHome?: boolean;
     initialBlogOpen?: boolean;
     pageType?: 'home' | 'sub' | 'article';
+    ogType?: 'website' | 'article';
+    noindex?: boolean;
 }
 
 const {
@@ -23,6 +25,8 @@ const {
     isHome = false,
     initialBlogOpen = false,
     pageType = isHome ? 'home' : 'sub',
+    ogType = 'website',
+    noindex = false,
 } = Astro.props;
 const pageTitle =
     isHome && !initialBlogOpen
@@ -56,16 +60,19 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
         <ClientRouter />
         <title>{pageTitle}</title>
         <meta name="description" content={pageDescription} />
-        <link rel="canonical" href={canonicalUrl} />
-        <meta property="og:type" content={pageType === 'article' ? 'article' : 'website'} />
+        {noindex ? (
+            <meta name="robots" content="noindex" />
+        ) : (
+            <link rel="canonical" href={canonicalUrl} />
+        )}
+        <meta property="og:type" content={ogType} />
         <meta property="og:site_name" content={SITE.homeTitle} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={pageDescription} />
-        <meta property="og:url" content={canonicalUrl} />
+        {!noindex && <meta property="og:url" content={canonicalUrl} />}
         <meta property="og:locale" content="zh_CN" />
         <meta name="twitter:card" content="summary" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <link rel="alternate icon" type="image/png" href="/favicon.png" />
         <link rel="sitemap" href="/sitemap.xml" />
         <link rel="alternate" type="application/rss+xml" title={SITE.homeTitle} href="/rss.xml" />
 
@@ -135,7 +142,6 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
             id="back-to-top"
             class="back-to-top"
             aria-label="回到顶部"
-            title="回到顶部"
         >
             <ArrowUpIcon size={18} />
         </button>

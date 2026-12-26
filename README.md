@@ -5,8 +5,6 @@
 ### [English](README.md) | [简体中文](README_zh-CN.md)
 
 > *My pages on Cloudflare*
-> 
-> [*lijnn.fyi*](https://lijnn.fyi)
 
 </div>
 

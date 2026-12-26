@@ -5,8 +5,6 @@
 ### [English](README.md) | [简体中文](README_zh-CN.md)
 
 > *我在 Cloudflare 的网页*
->
-> [*lijnn.fyi*](https://lijnn.fyi)
  
 </div>
 

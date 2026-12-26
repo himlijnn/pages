@@ -13,6 +13,7 @@ import rehypeCodeCopy from './src/plugins/rehype-code-copy.mjs';
 // https://astro.build/config
 export default defineConfig({
     site: 'https://lijnn.fyi',
+    trailingSlash: 'always',
     prefetch: {
         prefetchAll: true,
         defaultStrategy: 'viewport',

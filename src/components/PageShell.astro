@@ -5,15 +5,19 @@ interface Props {
     title: string;
     description?: string;
     article?: boolean;
+    ogType?: 'website' | 'article';
+    noindex?: boolean;
 }
 
-const { title, description, article = false } = Astro.props;
+const { title, description, article = false, ogType = 'website', noindex = false } = Astro.props;
 ---
 
 <BaseLayout
     title={title}
     description={description}
     pageType={article ? 'article' : 'sub'}
+    ogType={ogType}
+    noindex={noindex}
 >
     <div
         class="wrap page-content"

@@ -26,12 +26,19 @@ function setBlogSheetState(open: boolean, push = true): void {
     const sheet = document.getElementById('blog-sheet');
     if (sheet) {
         sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
+        sheet.toggleAttribute('inert', !open);
         if (open) sheet.scrollTop = 0;
+    }
+    const stage = document.querySelector<HTMLElement>('.home-stage');
+    if (stage) {
+        if (open) stage.setAttribute('aria-hidden', 'true');
+        else stage.removeAttribute('aria-hidden');
+        stage.toggleAttribute('inert', open);
     }
     document.title = open ? `博客${SITE.titleSuffix}` : SITE.homeTitle;
     if (push) {
-        const target = open ? '/blogs' : '/';
-        if (normalizePath(window.location.pathname) !== target) {
+        const target = open ? '/blogs/' : '/';
+        if (normalizePath(window.location.pathname) !== normalizePath(target)) {
             window.history.pushState({ blogOpen: open }, '', target);
         }
     }
@@ -218,7 +225,6 @@ export default function SiteHeader() {
                         data-astro-reload
                         className="site-top__action site-top__rss-btn"
                         aria-label="RSS 订阅"
-                        title="RSS 订阅"
                     >
                         <RssIcon size={20} />
                     </a>
@@ -226,7 +232,6 @@ export default function SiteHeader() {
                         type="button"
                         className="site-top__action site-top__theme-btn"
                         aria-label={mode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'}
-                        title={mode === 'dark' ? '切换到亮色模式' : '切换到暗色模式'}
                         onClick={(e) => {
                             const next: Mode = mode === 'dark' ? 'light' : 'dark';
                             setMode(next);
