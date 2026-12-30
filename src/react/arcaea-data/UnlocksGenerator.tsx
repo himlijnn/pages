@@ -30,6 +30,7 @@ import {
     PrimerSection,
     PrimerSelectField,
     PrimerTextField,
+    ResizableSplit,
     useClearedValidation,
 } from './PrimerFormPrimitives';
 import { usePersistedState } from './usePersistedState';
@@ -494,7 +495,7 @@ function ConditionEditor({
     const hasDetails = ![102, 104, 107, 108, 110, 111, 112].includes(cond.type);
 
     const changeType = (newType: number) => {
-        const fresh = createDefaultCondition(newType, cleared);
+        const fresh = createDefaultCondition(newType);
         fresh.uid = cond.uid;
         onChange(fresh);
     };
@@ -854,7 +855,7 @@ function ConditionEditor({
                                 patch({
                                     conditions: [
                                         ...(cond.conditions ?? []),
-                                        createDefaultCondition(0, cleared),
+                                        createDefaultCondition(0),
                                     ],
                                 })
                             }
@@ -1095,7 +1096,7 @@ export default function UnlocksGenerator() {
         touch('conditions');
         setState((prev) => ({
             ...prev,
-            conditions: [...prev.conditions, createDefaultCondition(0, cleared)],
+            conditions: [...prev.conditions, createDefaultCondition(0)],
         }));
     };
 
@@ -1105,8 +1106,9 @@ export default function UnlocksGenerator() {
     }));
 
     return (
-        <div className="arc-split">
-            <div className="arc-form">
+        <ResizableSplit
+            left={
+                <div className="arc-form">
                 <PrimerSection>
                     <div className="arc-fgrid">
                         <PrimerTextField
@@ -1194,8 +1196,9 @@ export default function UnlocksGenerator() {
                     </div>
                 </PrimerSection>
             </div>
-
-            <JsonPreviewPanel
+            }
+            right={
+                <JsonPreviewPanel
                 title="JSON"
                 jsonText={jsonText}
                 fileName={`unlocks_${state.songId.trim() || 'song'}_${state.ratingClass}.json`}
@@ -1220,6 +1223,7 @@ export default function UnlocksGenerator() {
                     setState(createEmptyUnlockState());
                 }}
             />
-        </div>
+            }
+        />
     );
 }

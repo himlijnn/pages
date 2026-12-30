@@ -866,22 +866,22 @@ html[data-blog-open='true'] .blog-sheet {
 
 @media (hover: hover) and (pointer: fine) {
     .blog-card:hover {
-        border-color: var(--card-border-hover);
+        border-color: var(--borderColor-default);
         background-color: var(--bgColor-muted);
         box-shadow: var(--shadow-card-hover);
     }
 }
 
 .blog-card:active {
-    border-color: var(--card-border-hover);
+    border-color: var(--borderColor-default);
     background-color: var(--bgColor-muted);
 }
 
 .blog-card:focus-visible {
-    border-color: var(--card-border-hover);
+    border-color: var(--borderColor-default);
     background-color: var(--bgColor-muted);
     box-shadow: var(--shadow-card-hover);
-    outline: 2px solid var(--fgColor-accent);
+    outline: 2px solid var(--focus-outlineColor);
     outline-offset: 2px;
 }
 
@@ -896,12 +896,12 @@ html[data-blog-open='true'] .blog-sheet {
 
 @media (hover: hover) and (pointer: fine) {
     .blog-card:hover .blog-card__title {
-        color: var(--card-border-hover);
+        color: var(--fgColor-accent);
     }
 }
 
 .blog-card:focus-visible .blog-card__title {
-    color: var(--card-border-hover);
+    color: var(--fgColor-accent);
 }
 
 .blog-card__meta {
@@ -1292,7 +1292,7 @@ html[data-blog-open='true'] .blog-sheet {
     border: 1px solid var(--borderColor-translucent);
     border-radius: var(--borderRadius-medium, 6px);
     background-color: var(--bgColor-accent-emphasis);
-    color: #ffffff;
+    color: var(--button-primary-fgColor-rest, #ffffff);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
     text-decoration: none;
     transition:
@@ -1342,7 +1342,7 @@ html[data-blog-open='true'] .blog-sheet {
 .post-page__back:focus-visible {
     background-color: var(--accent-hover);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
-    outline: 2px solid var(--fgColor-accent);
+    outline: 2px solid var(--focus-outlineColor);
     outline-offset: 2px;
 }
 
@@ -1364,7 +1364,7 @@ html[data-blog-open='true'] .blog-sheet {
     border: 1px solid var(--borderColor-translucent);
     border-radius: var(--borderRadius-medium, 6px);
     background-color: var(--bgColor-accent-emphasis);
-    color: #ffffff;
+    color: var(--button-primary-fgColor-rest, #ffffff);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
     cursor: pointer;
     opacity: 0;
@@ -1413,7 +1413,7 @@ html[data-blog-open='true'] .blog-sheet {
 .back-to-top:focus-visible {
     background-color: var(--accent-hover);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
-    outline: 2px solid var(--fgColor-accent);
+    outline: 2px solid var(--focus-outlineColor);
     outline-offset: 2px;
 }
 
@@ -2219,7 +2219,7 @@ html[data-color-mode='dark'] .astro-code span {
 
 @media (hover: hover) and (pointer: fine) {
     .post-pager__card:hover {
-        border-color: var(--card-border-hover);
+        border-color: var(--borderColor-default);
         background-color: var(--bgColor-muted);
         box-shadow: var(--shadow-float-sm);
     }
@@ -2238,15 +2238,15 @@ html[data-color-mode='dark'] .astro-code span {
 }
 
 .post-pager__card:active {
-    border-color: var(--card-border-hover);
+    border-color: var(--borderColor-default);
     background-color: var(--bgColor-muted);
 }
 
 .post-pager__card:focus-visible {
-    border-color: var(--card-border-hover);
+    border-color: var(--borderColor-default);
     background-color: var(--bgColor-muted);
     box-shadow: var(--shadow-float-sm);
-    outline: 2px solid var(--fgColor-accent);
+    outline: 2px solid var(--focus-outlineColor);
     outline-offset: 2px;
 }
 
@@ -2378,7 +2378,7 @@ html[data-color-mode='dark'] .astro-code span {
 
 @media (hover: hover) and (pointer: fine) {
     .tool-card:not(.tool-card--instant):hover {
-        border-color: var(--card-border-hover);
+        border-color: var(--borderColor-default);
         background-color: var(--bgColor-muted);
         box-shadow: var(--shadow-card-hover);
         text-decoration: none;
@@ -2386,15 +2386,15 @@ html[data-color-mode='dark'] .astro-code span {
 }
 
 .tool-card:not(.tool-card--instant):active {
-    border-color: var(--card-border-hover);
+    border-color: var(--borderColor-default);
     background-color: var(--bgColor-muted);
 }
 
 .tool-card:not(.tool-card--instant):focus-visible {
-    border-color: var(--card-border-hover);
+    border-color: var(--borderColor-default);
     background-color: var(--bgColor-muted);
     box-shadow: var(--shadow-card-hover);
-    outline: 2px solid var(--fgColor-accent);
+    outline: 2px solid var(--focus-outlineColor);
     outline-offset: 2px;
     text-decoration: none;
 }
@@ -2486,12 +2486,15 @@ html[data-color-mode='dark'] .astro-code span {
 }
 
 @media (min-width: 1012px) and (min-aspect-ratio: 1/1) {
+    body:has(.arcdata-page) {
+        --arcdata-half-w: min(36rem, calc(50vw - 84px));
+    }
+
     .wrap:has(.arcdata-page) {
         max-width: 1280px;
     }
 
     .post-page.arcdata-page {
-        --arcdata-half-w: min(36rem, calc(50vw - 84px));
         max-width: calc(var(--arcdata-half-w) * 2);
     }
 
@@ -2505,8 +2508,11 @@ html[data-color-mode='dark'] .astro-code span {
 }
 
 @media (max-width: 1011px) and (min-width: 768px) and (min-aspect-ratio: 1/1) {
-    .post-page.arcdata-page {
+    body:has(.arcdata-page) {
         --arcdata-half-w: min(26rem, calc(50vw - 76px));
+    }
+
+    .post-page.arcdata-page {
         max-width: calc(var(--arcdata-half-w) * 2);
     }
 
@@ -2536,17 +2542,56 @@ html[data-color-mode='dark'] .astro-code span {
     min-width: 0;
 }
 
-/* Primer PageLayout 双栏结构：左侧配置表单 + 右侧粘性诊断与输出栏 */
+/* Primer PageLayout 双栏结构：左侧配置表单 + 可拖拽分隔条 + 右侧粘性诊断与输出栏（默认左右等宽） */
 .arc-split {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(350px, 416px);
-    gap: 24px;
+    grid-template-columns: minmax(300px, 1fr) 20px minmax(300px, var(--arc-right-w, 1fr));
+    gap: 0;
     align-items: start;
+}
+
+.arc-split.is-dragging {
+    user-select: none;
+    cursor: col-resize;
+}
+
+.arc-split__handle {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: min(420px, calc(100vh - 180px));
+    cursor: col-resize;
+    touch-action: none;
+    outline: none;
+}
+
+.arc-split__handle::before {
+    content: '';
+    width: 4px;
+    height: 44px;
+    border-radius: 999px;
+    background-color: var(--borderColor-default);
+    transition: background-color 0.15s ease, height 0.15s ease;
+}
+
+.arc-split__handle:hover::before,
+.arc-split__handle:focus-visible::before,
+.arc-split.is-dragging .arc-split__handle::before {
+    background-color: var(--fgColor-accent);
+    height: 64px;
 }
 
 @media (max-width: 1011px), (max-aspect-ratio: 1/1) {
     .arc-split {
         grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .arc-split__handle {
+        display: none;
     }
 }
 
@@ -2555,6 +2600,8 @@ html[data-color-mode='dark'] .astro-code span {
     flex-direction: column;
     gap: 16px;
     min-width: 0;
+    container-type: inline-size;
+    container-name: arc-form;
 }
 
 .arc-pane {
@@ -2669,6 +2716,30 @@ html[data-color-mode='dark'] .astro-code span {
     .arc-fgrid,
     .arc-fgrid--3col {
         grid-template-columns: 1fr;
+    }
+}
+
+@container arc-form (max-width: 460px) {
+    .arc-fgrid,
+    .arc-fgrid--3col {
+        grid-template-columns: 1fr;
+    }
+
+    .arc-fcell--align-check {
+        min-height: 0;
+        padding-bottom: 0;
+    }
+}
+
+@container arc-cond (max-width: 400px) {
+    .arc-fgrid,
+    .arc-fgrid--3col {
+        grid-template-columns: 1fr;
+    }
+
+    .arc-fcell--align-check {
+        min-height: 0;
+        padding-bottom: 0;
     }
 }
 
@@ -2805,6 +2876,8 @@ html[data-color-mode='dark'] .astro-code span {
     border: 1px solid var(--borderColor-default);
     border-radius: var(--borderRadius-medium, 6px);
     background-color: var(--bgColor-muted);
+    container-type: inline-size;
+    container-name: arc-cond;
 }
 
 .arc-cond-card.is-nested {
@@ -2813,7 +2886,7 @@ html[data-color-mode='dark'] .astro-code span {
 
 .arc-cond-card__head {
     display: flex;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: 10px;
 }
 
@@ -2826,7 +2899,6 @@ html[data-color-mode='dark'] .astro-code span {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding-top: 26px;
     flex-shrink: 0;
 }
 
@@ -2898,6 +2970,11 @@ html[data-color-mode='dark'] .astro-code span {
 
 .arc-step-pill:hover:not(.is-selected) {
     background-color: var(--bgColor-muted);
+}
+
+.arc-step-pill:focus-visible {
+    outline: 2px solid var(--focus-outlineColor);
+    outline-offset: 2px;
 }
 
 .arc-step-pill.has-reward {

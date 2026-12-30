@@ -101,9 +101,11 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
                     /* ignore */
                 }
                 var syncAppHeight = function (target) {
+                    var vv = window.visualViewport;
                     var h =
-                        (window.visualViewport && window.visualViewport.height) ||
-                        window.innerHeight;
+                        vv && vv.scale <= 1.01
+                            ? vv.height
+                            : window.innerHeight;
                     if (h > 0) {
                         (target || document.documentElement).style.setProperty(
                             '--app-h',

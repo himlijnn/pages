@@ -8,8 +8,125 @@ import {
 } from '@primer/react';
 import { AlertIcon, ChevronDownIcon, ChevronRightIcon } from '@primer/octicons-react';
 import type React from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildResult, FieldIssueMap, ValidationIssue } from '../../utils/arcaeaDataSchema';
+
+/* ==================== Resizable Split Layout (Desktop) ==================== */
+
+const SPLIT_STORAGE_KEY = 'arcdata:split:rightW';
+const MIN_PANE_W = 300;
+const HANDLE_W = 20;
+
+export function ResizableSplit({
+    left,
+    right,
+}: {
+    left: React.ReactNode;
+    right: React.ReactNode;
+}) {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [rightW, setRightW] = useState<number | null>(null);
+    const [dragging, setDragging] = useState(false);
+
+    useEffect(() => {
+        try {
+            const raw = localStorage.getItem(SPLIT_STORAGE_KEY);
+            if (raw) {
+                const n = Number(raw);
+                if (Number.isFinite(n) && n >= MIN_PANE_W && n <= 900) {
+                    setRightW(n);
+                }
+            }
+        } catch {
+            /* ignore */
+        }
+    }, []);
+
+    const clampWidth = useCallback((next: number) => {
+        const total = containerRef.current?.clientWidth ?? 1152;
+        const maxRight = Math.max(MIN_PANE_W, total - MIN_PANE_W - HANDLE_W);
+        return Math.round(Math.min(maxRight, Math.max(MIN_PANE_W, next)));
+    }, []);
+
+    const currentHalfWidth = useCallback(() => {
+        const total = containerRef.current?.clientWidth ?? 1152;
+        return Math.round((total - HANDLE_W) / 2);
+    }, []);
+
+    const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (e.button !== 0) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setDragging(true);
+    };
+
+    const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+        if (!dragging || !containerRef.current) return;
+        const rect = containerRef.current.getBoundingClientRect();
+        const nextRight = clampWidth(rect.right - e.clientX - HANDLE_W / 2);
+        setRightW(nextRight);
+    };
+
+    const finishDrag = () => {
+        if (!dragging) return;
+        setDragging(false);
+        if (rightW !== null) {
+            try {
+                localStorage.setItem(SPLIT_STORAGE_KEY, String(rightW));
+            } catch {
+                /* ignore */
+            }
+        }
+    };
+
+    const resetWidth = () => {
+        setRightW(null);
+        try {
+            localStorage.removeItem(SPLIT_STORAGE_KEY);
+        } catch {
+            /* ignore */
+        }
+    };
+
+    return (
+        <div
+            ref={containerRef}
+            className={`arc-split${dragging ? ' is-dragging' : ''}`}
+            style={
+                rightW !== null
+                    ? ({ '--arc-right-w': `${rightW}px` } as React.CSSProperties)
+                    : undefined
+            }
+        >
+            {left}
+            <div
+                className="arc-split__handle"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="拖动调整左右栏宽度，双击恢复等宽"
+                tabIndex={0}
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={finishDrag}
+                onPointerCancel={finishDrag}
+                onDoubleClick={resetWidth}
+                onKeyDown={(e) => {
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        setRightW((w) => clampWidth((w ?? currentHalfWidth()) + 24));
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        setRightW((w) => clampWidth((w ?? currentHalfWidth()) - 24));
+                    } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        resetWidth();
+                    }
+                }}
+                title="拖动调整左右栏宽度（双击恢复等宽）"
+            />
+            {right}
+        </div>
+    );
+}
 
 /* ==================== Post-Clear Quiet Validation Hook ==================== */
 

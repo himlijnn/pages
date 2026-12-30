@@ -45,6 +45,7 @@ import {
     PrimerSection,
     PrimerSelectField,
     PrimerTextField,
+    ResizableSplit,
     useClearedValidation,
 } from './PrimerFormPrimitives';
 import { usePersistedState } from './usePersistedState';
@@ -111,7 +112,7 @@ export default function WorldMapGenerator() {
             if (target > prev.steps.length) {
                 const extra: MapStepState[] = [];
                 for (let i = prev.steps.length; i < target; i++) {
-                    extra.push(createDefaultStep(i, cleared));
+                    extra.push(createDefaultStep(i));
                 }
                 return { ...prev, steps: [...prev.steps, ...extra] };
             }
@@ -281,8 +282,9 @@ export default function WorldMapGenerator() {
     );
 
     return (
-        <div className="arc-split">
-            <div className="arc-form">
+        <ResizableSplit
+            left={
+                <div className="arc-form">
                 <PrimerSection
                     actions={
                         <SegmentedControl
@@ -484,8 +486,8 @@ export default function WorldMapGenerator() {
                                             ...state.affinities,
                                             {
                                                 uid: nextUid(),
-                                                characterId: cleared ? '' : '0',
-                                                multiplier: cleared ? '' : '1.5',
+                                                characterId: '',
+                                                multiplier: '',
                                             },
                                         ])
                                     }
@@ -814,7 +816,7 @@ export default function WorldMapGenerator() {
                                                     uid: nextUid(),
                                                     type: 'fragment',
                                                     id: '',
-                                                    amount: '100',
+                                                    amount: '',
                                                 },
                                             ],
                                         }))
@@ -1079,37 +1081,39 @@ export default function WorldMapGenerator() {
                     )}
                 </PrimerSection>
             </div>
-
-            <JsonPreviewPanel
-                title="世界地图单块 JSON"
-                jsonText={jsonText}
-                fileName={`map_${state.mapId.trim() || 'world'}.json`}
-                errors={errors}
-                warnings={warnings}
-                pendingRequiredCount={pendingRequiredCount}
-                onRevealValidation={resetCleared}
-                importPlaceholder={'{\n  "map_id": "example_map",\n  "chapter": 0,\n  "steps": []\n}'}
-                onImport={(raw) => {
-                    const { state: next, notices } = parseWorldMapJson(raw);
-                    resetCleared();
-                    setState(next);
-                    setStepCountInput(String(next.steps.length));
-                    setActiveStepIdx(0);
-                    return notices;
-                }}
-                onReset={() => {
-                    resetCleared();
-                    resetState();
-                    setStepCountInput('3');
-                    setActiveStepIdx(0);
-                }}
-                onClear={() => {
-                    markCleared();
-                    setState(createEmptyWorldMapState());
-                    setStepCountInput('1');
-                    setActiveStepIdx(0);
-                }}
-            />
-        </div>
+            }
+            right={
+                <JsonPreviewPanel
+                    title="世界地图单块 JSON"
+                    jsonText={jsonText}
+                    fileName={`map_${state.mapId.trim() || 'world'}.json`}
+                    errors={errors}
+                    warnings={warnings}
+                    pendingRequiredCount={pendingRequiredCount}
+                    onRevealValidation={resetCleared}
+                    importPlaceholder={'{\n  "map_id": "example_map",\n  "chapter": 0,\n  "steps": []\n}'}
+                    onImport={(raw) => {
+                        const { state: next, notices } = parseWorldMapJson(raw);
+                        resetCleared();
+                        setState(next);
+                        setStepCountInput(String(next.steps.length));
+                        setActiveStepIdx(0);
+                        return notices;
+                    }}
+                    onReset={() => {
+                        resetCleared();
+                        resetState();
+                        setStepCountInput('3');
+                        setActiveStepIdx(0);
+                    }}
+                    onClear={() => {
+                        markCleared();
+                        setState(createEmptyWorldMapState());
+                        setStepCountInput('1');
+                        setActiveStepIdx(0);
+                    }}
+                />
+            }
+        />
     );
 }

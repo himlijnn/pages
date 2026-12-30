@@ -311,7 +311,7 @@ export function nextUid(): string {
     return `u_${uidSeq++}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export function createDefaultCondition(type: number, empty = false): UnlockConditionState {
+export function createDefaultCondition(type: number, empty = true): UnlockConditionState {
     const uid = nextUid();
     const v = (fallback: string) => (empty ? '' : fallback);
     switch (type) {
@@ -975,7 +975,7 @@ export interface WorldMapState {
     steps: MapStepState[];
 }
 
-export function createDefaultStep(position: number, empty = false): MapStepState {
+export function createDefaultStep(position: number, empty = true): MapStepState {
     return {
         position,
         capture: empty ? '' : position === 2 ? '0' : '10',
@@ -1019,7 +1019,7 @@ export function createDefaultWorldMapState(): WorldMapState {
         affinities: [],
         requires: [],
         requiresAny: [],
-        steps: [createDefaultStep(0), createDefaultStep(1), createDefaultStep(2)],
+        steps: [createDefaultStep(0, false), createDefaultStep(1, false), createDefaultStep(2, false)],
     };
 }
 
