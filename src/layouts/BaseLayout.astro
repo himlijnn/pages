@@ -100,6 +100,45 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
                 } catch (e) {
                     /* ignore */
                 }
+                var syncAppHeight = function (target) {
+                    var h =
+                        (window.visualViewport && window.visualViewport.height) ||
+                        window.innerHeight;
+                    if (h > 0) {
+                        (target || document.documentElement).style.setProperty(
+                            '--app-h',
+                            Math.round(h) + 'px',
+                        );
+                    }
+                };
+                syncAppHeight();
+                if (!window.__appHeightBound) {
+                    window.__appHeightBound = true;
+                    window.addEventListener(
+                        'resize',
+                        function () {
+                            syncAppHeight();
+                        },
+                        { passive: true },
+                    );
+                    if (window.visualViewport) {
+                        window.visualViewport.addEventListener(
+                            'resize',
+                            function () {
+                                syncAppHeight();
+                            },
+                            { passive: true },
+                        );
+                    }
+                    document.addEventListener('astro:before-swap', function (ev) {
+                        if (ev && ev.newDocument) {
+                            syncAppHeight(ev.newDocument.documentElement);
+                        }
+                    });
+                    document.addEventListener('astro:after-swap', function () {
+                        syncAppHeight();
+                    });
+                }
             })();
         </script>
     </head>

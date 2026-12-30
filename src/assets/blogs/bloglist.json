@@ -56,6 +56,20 @@
             "cover": false
         },
         {
+            "id": "steplife-vip",
+            "title": "某轨迹记录 APP 逆向并获取 VIP",
+            "date": [
+                2026,
+                12,
+                30
+            ],
+            "tags": [
+                "Android",
+                "逆向"
+            ],
+            "cover": false
+        },
+        {
             "id": "2026summary",
             "title": "2026 年终总结！",
             "date": [

@@ -13,9 +13,9 @@
 
 试玩版使用 Unity Mono 打包，而且除资源加密以外的大部分函数没有混淆，对逆向很友好。我在年初试玩版首发时借助大模型解决了初版的资源加密，因此对游戏有略微了解。
 
-首先想到伪造 Steam 客户端的返回数据，猜想这个方法有现成的方案，于是找到了 Goldberg Steam Emulator。下载编译好的 steam_api64.dll 并替换，启动失败了；但在预料之内。
+首先想到伪造 Steam 客户端的返回数据，猜想这个方法有现成的方案，于是找到了 Goldberg Steam Emulator。下载编译好的 `steam_api64.dll` 并替换，启动失败了；但在预料之内。
 
-注意到游戏还使用了 com.rlabrecque.steamworks.net.dll，这个 DLL 同样用于 Steam 校验，并且没有混淆；但是有好多的 Steam API 调用，该怎么改！尝试改了几个返回值，但是全部失败了。
+注意到游戏还使用了 `com.rlabrecque.steamworks.net.dll`，这个 DLL 同样用于 Steam 校验，并且没有混淆；但是有好多的 Steam API 调用，该怎么改！尝试改了几个返回值，但是全部失败了。
 
 思路暂时断了，抛弃大模型开始自己胡思乱想，不小心看到了 `SteamAPI` 下的这样一个函数：
 
@@ -42,15 +42,15 @@ public static bool Init()
 
 发售当天，我在 Steam 购买了正式版，把大约 7 GiB 的本体下载下来，秒速申请退款；能不能玩到看自己的能力了。
 
-打开资源文件，正式版使用 il2cpp 打包，并且没有看到 com.rlabrecque.steamworks.net.dll，略微有些失望。好在游戏并没有对 global-metadata.dat 加密，使用 Il2CppDumper 对 GameAssembly.dll 处理之后，被移除的函数名就全部可见了。
+打开资源文件，正式版使用 il2cpp 打包，并且没有看到 `com.rlabrecque.steamworks.net.dll`，略微有些失望。好在游戏并没有对 `global-metadata.dat` 加密，使用 Il2CppDumper 对 `GameAssembly.dll` 处理之后，被移除的函数名就全部可见了。
 
-依旧先替换 steam_api64.dll，预料之内的启动失败。用 IDA 反编译 GameAssembly.dll，根据经验找到 `Steamworks_SteamAPI$$Init` 函数，将其修改为与上文 C# 部分相同的逻辑：
+依旧先替换 `steam_api64.dll`，预料之内的启动失败。用 IDA 反编译 `GameAssembly.dll`，根据经验找到 `Steamworks_SteamAPI$$Init` 函数，将其修改为与上文 C# 部分相同的逻辑：
 
 ```asm
 mov     eax, 1
 retn
 ```
-游戏启动失败；去翻了一下 AppData，找到了游戏的 Player.log 日志文件，大致浏览了一遍并注意到末尾的这些内容：
+游戏启动失败；去翻了一下 AppData，找到了游戏的 `Player.log` 日志文件，大致浏览了一遍并注意到末尾的这些内容：
 
 ```
 Uploading Crash Report
