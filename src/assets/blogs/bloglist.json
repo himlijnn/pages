@@ -70,6 +70,19 @@
             "cover": false
         },
         {
+            "id": "ccb2026",
+            "title": "体验一次长城杯",
+            "date": [
+                2026,
+                12,
+                30
+            ],
+            "tags": [
+                "CTF"
+            ],
+            "cover": false
+        },
+        {
             "id": "2026summary",
             "title": "2026 年终总结！",
             "date": [
