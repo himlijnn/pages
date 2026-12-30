@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import toolListData from '../assets/tools/toollist.json';
+import { compareBlogsDesc } from '../utils/blogVisibility';
 
 interface ToolListEntry {
     id: string;
@@ -25,7 +26,7 @@ export const GET: APIRoute = async ({ site }) => {
             }
             return true;
         })
-    ).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+    ).sort(compareBlogsDesc);
 
     const toolPages = ((toolListData.tools ?? []) as ToolListEntry[])
         .filter((t) => t.has_page)

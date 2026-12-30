@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { SITE } from '../config';
+import { compareBlogsDesc } from '../utils/blogVisibility';
 
 function escapeXml(str: string): string {
     return str
@@ -51,7 +52,7 @@ export const GET: APIRoute = async ({ site }) => {
             }
             return true;
         })
-    ).sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+    ).sort(compareBlogsDesc);
 
     const itemsXml = posts
         .map((post) => {

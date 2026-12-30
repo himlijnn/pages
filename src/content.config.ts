@@ -35,7 +35,8 @@ const blogs = defineCollection({
 
                 const untouched = new Set(store.keys());
 
-                for (const item of entries) {
+                for (let order = 0; order < entries.length; order++) {
+                    const item = entries[order];
                     const [year, month, day] = item.date;
                     const pubDate = new Date(year, month - 1, day);
                     const mdPath = path.join(BLOGS_DIR, item.id, 'base.md');
@@ -64,6 +65,7 @@ const blogs = defineCollection({
                             cover: item.cover ?? false,
                             hidden_until: item.hidden_until,
                             draft: item.draft ?? false,
+                            order,
                         },
                     });
 
@@ -122,6 +124,7 @@ const blogs = defineCollection({
         cover: z.union([z.boolean(), z.string()]).default(false),
         hidden_until: z.enum(['date', 'always']).optional(),
         draft: z.boolean().default(false),
+        order: z.number().default(0),
     }),
 });
 

@@ -6,7 +6,7 @@ import homeDark from '../assets/img/mirai_conflict.png';
 import PostList from '../react/PostList';
 import SiteFooter from '../react/SiteFooter';
 import { resolveBlogCover } from '../utils/blogCover';
-import { isBlogHidden } from '../utils/blogVisibility';
+import { compareBlogsDesc, isBlogHidden } from '../utils/blogVisibility';
 
 interface Props {
     initialBlogOpen?: boolean;
@@ -15,7 +15,7 @@ interface Props {
 const { initialBlogOpen = false } = Astro.props;
 
 const allPosts = (await getCollection('blogs', (entry) => !isBlogHidden(entry))).sort(
-    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+    compareBlogsDesc,
 );
 
 const recentPosts = allPosts.slice(0, 2);
