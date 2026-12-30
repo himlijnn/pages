@@ -1,4 +1,4 @@
-import { CounterLabel, TextInput } from '@primer/react';
+import { Button, CounterLabel, IconButton, TextInput } from '@primer/react';
 import {
     CheckIcon,
     ChevronRightIcon,
@@ -11,6 +11,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { md5, md5Bytes } from '../utils/md5';
 import { getTagTone } from '../utils/tagTone';
+import PrimerRoot from './PrimerRoot';
 
 export interface ToolItem {
     id: string;
@@ -67,9 +68,10 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
     return (
         <div className="tool-instant">
             <div className="tool-instant__input-row">
-                <input
-                    type="text"
-                    className="tool-instant__input"
+                <TextInput
+                    block
+                    size="small"
+                    monospace
                     value={val}
                     maxLength={MAX_INPUT_LEN}
                     onChange={(e) => {
@@ -91,35 +93,35 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
                     onChange={handleFileChange}
                     aria-label="选择文件计算 MD5"
                 />
-                <button
+                <IconButton
                     type="button"
-                    className={`tool-instant__upload${fileDigest ? ' is-active' : ''}`}
+                    size="small"
+                    variant={fileDigest ? 'primary' : 'default'}
+                    icon={UploadIcon}
                     onClick={() => fileInputRef.current?.click()}
                     aria-label="上传文件"
-                >
-                    <UploadIcon size={14} />
-                </button>
+                />
             </div>
             <div className="tool-instant__result">
                 <code className="tool-instant__code">{digest || '…'}</code>
-                <button
+                <Button
                     type="button"
-                    className={`tool-instant__switch${upper ? ' is-active' : ''}`}
+                    size="small"
+                    variant={upper ? 'primary' : 'default'}
                     onClick={() => setUpper((v) => !v)}
                     aria-pressed={upper}
                     aria-label="切换大写或小写"
                 >
                     A
-                </button>
-                <button
+                </Button>
+                <IconButton
                     type="button"
-                    className={`tool-instant__copy${copied ? ' is-copied' : ''}`}
+                    size="small"
+                    icon={copied ? CheckIcon : CopyIcon}
                     onClick={copyDigest}
                     disabled={!digest}
                     aria-label="复制 MD5 结果"
-                >
-                    {copied ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-                </button>
+                />
             </div>
         </div>
     );
@@ -143,110 +145,112 @@ export default function ToolsHub({ tools }: Props) {
     }, [sorted, query]);
 
     return (
-        <div className="tools-hub">
-            <div className="blog__header">
-                <h1 className="blog__title">工具</h1>
-                <CounterLabel>{filtered.length}</CounterLabel>
-            </div>
-
-            <div className="blog__controls">
-                <div className="blog__search tools-search">
-                    <TextInput
-                        leadingVisual={SearchIcon}
-                        value={query}
-                        maxLength={MAX_INPUT_LEN}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="搜索工具名称或标签…"
-                        aria-label="搜索工具"
-                        block
-                    />
+        <PrimerRoot>
+            <div className="tools-hub">
+                <div className="blog__header">
+                    <h1 className="blog__title">工具</h1>
+                    <CounterLabel>{filtered.length}</CounterLabel>
                 </div>
-            </div>
 
-            {filtered.length === 0 ? (
-                <p className="blog__empty">这里什么也没有</p>
-            ) : (
-                <div className="tools-grid">
-                    {filtered.map((tool, idx) =>
-                        !tool.has_page ? (
-                            <div
-                                key={tool.id}
-                                className="tool-card tool-card--instant primer-enter"
-                                style={{ animationDelay: `${80 + idx * 35}ms` }}
-                            >
-                                <div className="tool-card__head">
-                                    <span className="tool-card__icon" aria-hidden="true">
-                                        <ZapIcon size={18} />
-                                    </span>
-                                    <h2 className="tool-card__title">{tool.title}</h2>
-                                    {tool.badge && (
-                                        <span className="tool-card__badge">{tool.badge}</span>
+                <div className="blog__controls">
+                    <div className="blog__search tools-search">
+                        <TextInput
+                            leadingVisual={SearchIcon}
+                            value={query}
+                            maxLength={MAX_INPUT_LEN}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="搜索工具名称或标签…"
+                            aria-label="搜索工具"
+                            block
+                        />
+                    </div>
+                </div>
+
+                {filtered.length === 0 ? (
+                    <p className="blog__empty">这里什么也没有</p>
+                ) : (
+                    <div className="tools-grid">
+                        {filtered.map((tool, idx) =>
+                            !tool.has_page ? (
+                                <div
+                                    key={tool.id}
+                                    className="tool-card tool-card--instant primer-enter"
+                                    style={{ animationDelay: `${80 + idx * 35}ms` }}
+                                >
+                                    <div className="tool-card__head">
+                                        <span className="tool-card__icon" aria-hidden="true">
+                                            <ZapIcon size={18} />
+                                        </span>
+                                        <h2 className="tool-card__title">{tool.title}</h2>
+                                        {tool.badge && (
+                                            <span className="tool-card__badge">{tool.badge}</span>
+                                        )}
+                                    </div>
+                                    {tool.tags && tool.tags.length > 0 && (
+                                        <div className="tool-card__tags">
+                                            {tool.tags.map((tag) => (
+                                                <span
+                                                    key={tag}
+                                                    className={`primer-label primer-label--${getTagTone(tag)}`}
+                                                >
+                                                    {tag}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+                                    {tool.description && (
+                                        <p className="tool-card__desc">{tool.description}</p>
+                                    )}
+                                    {tool.id === 'md5' && (
+                                        <InstantMd5Box placeholder={tool.placeholder} />
                                     )}
                                 </div>
-                                {tool.tags && tool.tags.length > 0 && (
-                                    <div className="tool-card__tags">
-                                        {tool.tags.map((tag) => (
-                                            <span
-                                                key={tag}
-                                                className={`primer-label primer-label--${getTagTone(tag)}`}
-                                            >
-                                                {tag}
-                                            </span>
-                                        ))}
+                            ) : (
+                                <a
+                                    key={tool.id}
+                                    className="tool-card primer-enter"
+                                    style={{ animationDelay: `${80 + idx * 35}ms` }}
+                                    href={
+                                        tool.href
+                                            ? tool.href.endsWith('/')
+                                                ? tool.href
+                                                : `${tool.href}/`
+                                            : `/tools/${tool.id}/`
+                                    }
+                                >
+                                    <div className="tool-card__head">
+                                        <span className="tool-card__icon" aria-hidden="true">
+                                            <CodeSquareIcon size={18} />
+                                        </span>
+                                        <h2 className="tool-card__title">{tool.title}</h2>
+                                        {tool.badge && (
+                                            <span className="tool-card__badge">{tool.badge}</span>
+                                        )}
+                                        <span className="tool-card__ext" aria-hidden="true">
+                                            <ChevronRightIcon size={16} />
+                                        </span>
                                     </div>
-                                )}
-                                {tool.description && (
-                                    <p className="tool-card__desc">{tool.description}</p>
-                                )}
-                                {tool.id === 'md5' && (
-                                    <InstantMd5Box placeholder={tool.placeholder} />
-                                )}
-                            </div>
-                        ) : (
-                            <a
-                                key={tool.id}
-                                className="tool-card primer-enter"
-                                style={{ animationDelay: `${80 + idx * 35}ms` }}
-                                href={
-                                    tool.href
-                                        ? tool.href.endsWith('/')
-                                            ? tool.href
-                                            : `${tool.href}/`
-                                        : `/tools/${tool.id}/`
-                                }
-                            >
-                                <div className="tool-card__head">
-                                    <span className="tool-card__icon" aria-hidden="true">
-                                        <CodeSquareIcon size={18} />
-                                    </span>
-                                    <h2 className="tool-card__title">{tool.title}</h2>
-                                    {tool.badge && (
-                                        <span className="tool-card__badge">{tool.badge}</span>
+                                    {tool.tags && tool.tags.length > 0 && (
+                                        <div className="tool-card__tags">
+                                            {tool.tags.map((tag) => (
+                                                <span
+                                                    key={tag}
+                                                    className={`primer-label primer-label--${getTagTone(tag)}`}
+                                                >
+                                                    {tag}
+                                                </span>
+                                            ))}
+                                        </div>
                                     )}
-                                    <span className="tool-card__ext" aria-hidden="true">
-                                        <ChevronRightIcon size={16} />
-                                    </span>
-                                </div>
-                                {tool.tags && tool.tags.length > 0 && (
-                                    <div className="tool-card__tags">
-                                        {tool.tags.map((tag) => (
-                                            <span
-                                                key={tag}
-                                                className={`primer-label primer-label--${getTagTone(tag)}`}
-                                            >
-                                                {tag}
-                                            </span>
-                                        ))}
-                                    </div>
-                                )}
-                                {tool.description && (
-                                    <p className="tool-card__desc">{tool.description}</p>
-                                )}
-                            </a>
-                        ),
-                    )}
-                </div>
-            )}
-        </div>
+                                    {tool.description && (
+                                        <p className="tool-card__desc">{tool.description}</p>
+                                    )}
+                                </a>
+                            ),
+                        )}
+                    </div>
+                )}
+            </div>
+        </PrimerRoot>
     );
 }

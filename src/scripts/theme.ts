@@ -23,6 +23,9 @@ export function applyMode(mode: Mode): void {
     } catch {
         /* ignore */
     }
+    window.dispatchEvent(
+        new CustomEvent('theme-mode-change', { detail: { mode } }),
+    );
 }
 
 function storedMode(): Mode {
@@ -52,6 +55,9 @@ if (typeof document !== 'undefined') {
 
     document.addEventListener('astro:after-swap', () => {
         syncDocTheme(rootEl());
+        window.dispatchEvent(
+            new CustomEvent('theme-mode-change', { detail: { mode: getMode() } }),
+        );
     });
 
     // 若用户未手动固定主题，则实时跟随浏览器/系统明暗偏好变化

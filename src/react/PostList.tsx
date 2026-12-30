@@ -6,6 +6,7 @@ import {
 import { CalendarIcon, SearchIcon } from '@primer/octicons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getTagTone } from '../utils/tagTone';
+import PrimerRoot from './PrimerRoot';
 
 export interface PostItem {
     slug: string;
@@ -30,6 +31,7 @@ type ViewMode = 'card' | 'toc';
 export default function PostList({ posts, isPrimaryPage = false }: Props) {
     const [viewMode, setViewMode] = useState<ViewMode>('card');
     const [query, setQuery] = useState('');
+    const [isTwoCol, setIsTwoCol] = useState(true);
     const [activeStopIdx, setActiveStopIdx] = useState(0);
     const railRef = useRef<HTMLDivElement>(null);
     const pointerStartYRef = useRef<number | null>(null);
@@ -37,6 +39,14 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
     const scrollLockUntilRef = useRef(0);
     const viewReadyRef = useRef(false);
     const scrollRestoredRef = useRef(false);
+
+    useEffect(() => {
+        const mql = window.matchMedia('(min-width: 768px) and (min-aspect-ratio: 1/1)');
+        const sync = () => setIsTwoCol(mql.matches);
+        sync();
+        mql.addEventListener('change', sync);
+        return () => mql.removeEventListener('change', sync);
+    }, []);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -176,8 +186,44 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
         [timelineStops.length],
     );
 
+    const renderPostCard = (p: PostItem, idx: number) => (
+        <a
+            key={p.slug}
+            className="blog-card primer-enter"
+            style={{ animationDelay: `${idx * 35}ms` }}
+            href={`/blogs/${p.slug}/`}
+        >
+            {p.cover && (
+                <img
+                    className="blog-card__cover"
+                    src={p.cover}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                />
+            )}
+            <h3 className="blog-card__title">{p.title}</h3>
+            <p className="blog-card__meta">
+                <span className="blog-card__date">
+                    <CalendarIcon size={14} />
+                    <time dateTime={p.dateISO}>{p.dateLabel}</time>
+                </span>
+                {p.tags.map((t) => (
+                    <span
+                        key={t}
+                        className={`primer-label primer-label--${getTagTone(t)}`}
+                    >
+                        {t}
+                    </span>
+                ))}
+            </p>
+            {p.excerpt && <p className="blog-card__excerpt">{p.excerpt}</p>}
+        </a>
+    );
+
     return (
-        <div className="blog">
+        <PrimerRoot>
+            <div className="blog">
                 <div className="blog__header">
                     {isPrimaryPage ? (
                         <h1 className="blog__title">博客</h1>
@@ -230,48 +276,27 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
                         <p>这里什么也没有</p>
                     </div>
                 ) : viewMode === 'card' ? (
-                    <div className="blog__grid" key={`grid-${query}`}>
-                        {filtered.map((p, idx) => (
-                                <a
-                                    key={p.slug}
-                                    className="blog-card primer-enter"
-                                    style={{ animationDelay: `${idx * 35}ms` }}
-                                    href={`/blogs/${p.slug}/`}
-                                >
-                                    {p.cover && (
-                                        <img
-                                            className="blog-card__cover"
-                                            src={p.cover}
-                                            alt=""
-                                            loading="lazy"
-                                            decoding="async"
-                                        />
-                                    )}
-                                    <h3 className="blog-card__title">{p.title}</h3>
-                                    <p className="blog-card__meta">
-                                        <span className="blog-card__date">
-                                            <CalendarIcon size={14} />
-                                            <time dateTime={p.dateISO}>
-                                                {p.dateLabel}
-                                            </time>
-                                        </span>
-                                        {p.tags.map((t) => (
-                                            <span
-                                                key={t}
-                                                className={`primer-label primer-label--${getTagTone(t)}`}
-                                            >
-                                                {t}
-                                            </span>
-                                        ))}
-                                    </p>
-                                    {p.excerpt && (
-                                        <p className="blog-card__excerpt">
-                                            {p.excerpt}
-                                        </p>
-                                    )}
-                                </a>
-                        ))}
-                    </div>
+                    isTwoCol ? (
+                        <div className="blog__grid" key={`grid-${query}`}>
+                            <div className="blog__col">
+                                {filtered.map((p, idx) =>
+                                    idx % 2 === 0 ? renderPostCard(p, idx) : null,
+                                )}
+                            </div>
+                            <div className="blog__col">
+                                {filtered.map((p, idx) =>
+                                    idx % 2 === 1 ? renderPostCard(p, idx) : null,
+                                )}
+                            </div>
+                        </div>
+                    ) : (
+                        <div
+                            className="blog__grid blog__grid--single"
+                            key={`grid-${query}`}
+                        >
+                            {filtered.map((p, idx) => renderPostCard(p, idx))}
+                        </div>
+                    )
                 ) : (
                     <div className="timeline-layout primer-enter" key={`toc-${query}`}>
                         <div className="blog__toc">
@@ -398,6 +423,7 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
                         )}
                     </div>
                 )}
-        </div>
+            </div>
+        </PrimerRoot>
     );
 }

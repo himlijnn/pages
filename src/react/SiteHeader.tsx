@@ -191,7 +191,7 @@ export default function SiteHeader() {
     }, []);
 
     return (
-        <ThemeProvider colorMode={mode} nightScheme="dark_dimmed">
+        <ThemeProvider colorMode={mode} dayScheme="light" nightScheme="dark_dimmed">
             <nav className="site-top__nav" aria-label="主导航">
                 <div className="site-top__links" ref={linksRef}>
                     {NAV.map((item) => {

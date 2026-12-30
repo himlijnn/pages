@@ -17,6 +17,16 @@
             "tags": [
                 "Arcaea"
             ]
+        },
+        {
+            "idx": 2,
+            "id": "arcaea-unlocks",
+            "title": "Arcaea unlocks 生成",
+            "has_page": true,
+            "description": "在线生成单块 unlocks JSON 并实时预览",
+            "tags": [
+                "Arcaea"
+            ]
         }
     ]
 }
