@@ -513,13 +513,13 @@ export default function WorldMapGenerator() {
                             onChange={(v) => patch('isLinkplayAllowed', v)}
                         />
                         <PrimerCheckboxField
-                            label="Lephon 激活"
+                            label=""
                             fieldKey="lephon_active"
                             checked={state.lephonActive}
                             onChange={(v) => patch('lephonActive', v)}
                         />
                         <PrimerCheckboxField
-                            label="Lephon 终局"
+                            label=""
                             fieldKey="lephon_final"
                             checked={state.lephonFinal}
                             onChange={(v) => patch('lephonFinal', v)}
