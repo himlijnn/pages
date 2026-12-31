@@ -1,4 +1,4 @@
-import { Button, CounterLabel, IconButton, TextInput } from '@primer/react';
+import { Button, CounterLabel, Label, SegmentedControl, TextInput } from '@primer/react';
 import {
     CheckIcon,
     ChevronRightIcon,
@@ -6,9 +6,11 @@ import {
     CopyIcon,
     SearchIcon,
     UploadIcon,
+    XIcon,
     ZapIcon,
 } from '@primer/octicons-react';
 import { useMemo, useRef, useState } from 'react';
+import { copyText } from '../utils/clipboard';
 import { md5, md5Bytes } from '../utils/md5';
 import { getTagTone } from '../utils/tagTone';
 import PrimerRoot from './PrimerRoot';
@@ -39,8 +41,7 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const digest = useMemo(() => {
-        const raw = fileDigest ? fileDigest.hash : val ? md5(val) : '';
-        if (!raw) return '';
+        const raw = fileDigest ? fileDigest.hash : md5(val);
         return upper ? raw.toUpperCase() : raw;
     }, [val, fileDigest, upper]);
 
@@ -56,21 +57,24 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
 
     const copyDigest = async () => {
         if (!digest) return;
-        try {
-            await navigator.clipboard.writeText(digest);
+        if (await copyText(digest)) {
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1500);
-        } catch {
-            /* ignore */
         }
     };
 
+    const handleClear = () => {
+        setVal('');
+        setFileDigest(null);
+    };
+
+    const hasInput = Boolean(val || fileDigest);
+
     return (
         <div className="tool-instant">
-            <div className="tool-instant__input-row">
+            <div className="tool-instant__row">
                 <TextInput
                     block
-                    size="small"
                     monospace
                     value={val}
                     maxLength={MAX_INPUT_LEN}
@@ -85,6 +89,17 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
                     }
                     aria-label="MD5 输入文本"
                     spellCheck={false}
+                    trailingAction={
+                        hasInput ? (
+                            <TextInput.Action
+                                type="button"
+                                onClick={handleClear}
+                                icon={XIcon}
+                                aria-label="清空"
+                                tooltipDirection="nw"
+                            />
+                        ) : undefined
+                    }
                 />
                 <input
                     ref={fileInputRef}
@@ -93,35 +108,49 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
                     onChange={handleFileChange}
                     aria-label="选择文件计算 MD5"
                 />
-                <IconButton
-                    type="button"
-                    size="small"
-                    variant={fileDigest ? 'primary' : 'default'}
-                    icon={UploadIcon}
-                    onClick={() => fileInputRef.current?.click()}
-                    aria-label="上传文件"
-                />
-            </div>
-            <div className="tool-instant__result">
-                <code className="tool-instant__code">{digest || '…'}</code>
                 <Button
                     type="button"
-                    size="small"
-                    variant={upper ? 'primary' : 'default'}
-                    onClick={() => setUpper((v) => !v)}
-                    aria-pressed={upper}
-                    aria-label="切换大写或小写"
+                    variant="default"
+                    leadingVisual={UploadIcon}
+                    onClick={() => fileInputRef.current?.click()}
                 >
-                    A
+                    上传文件
                 </Button>
-                <IconButton
-                    type="button"
-                    size="small"
-                    icon={copied ? CheckIcon : CopyIcon}
-                    onClick={copyDigest}
-                    disabled={!digest}
-                    aria-label="复制 MD5 结果"
+            </div>
+            <div className="tool-instant__row">
+                <TextInput
+                    block
+                    readOnly
+                    monospace
+                    className="tool-instant__output"
+                    value={digest}
+                    placeholder="…"
+                    aria-label="MD5 计算结果"
+                    onFocus={(e) => e.currentTarget.select()}
                 />
+                <div className="tool-instant__actions">
+                    <SegmentedControl
+                        aria-label="MD5 输出大小写"
+                        size="medium"
+                        onChange={(idx) => setUpper(idx === 1)}
+                    >
+                        <SegmentedControl.Button selected={!upper}>
+                            a
+                        </SegmentedControl.Button>
+                        <SegmentedControl.Button selected={upper}>
+                            A
+                        </SegmentedControl.Button>
+                    </SegmentedControl>
+                    <Button
+                        type="button"
+                        variant="primary"
+                        leadingVisual={copied ? CheckIcon : CopyIcon}
+                        onClick={copyDigest}
+                        disabled={!digest}
+                    >
+                        复制
+                    </Button>
+                </div>
             </div>
         </div>
     );
@@ -162,12 +191,44 @@ export default function ToolsHub({ tools }: Props) {
                             placeholder="搜索工具名称或标签…"
                             aria-label="搜索工具"
                             block
+                            trailingAction={
+                                query ? (
+                                    <TextInput.Action
+                                        type="button"
+                                        onClick={() => setQuery('')}
+                                        icon={XIcon}
+                                        aria-label="清空"
+                                        tooltipDirection="nw"
+                                    />
+                                ) : undefined
+                            }
                         />
                     </div>
                 </div>
 
                 {filtered.length === 0 ? (
-                    <p className="blog__empty">这里什么也没有</p>
+                    <div className="primer-blankslate" role="status">
+                        <span className="primer-blankslate__icon" aria-hidden="true">
+                            <SearchIcon size={24} />
+                        </span>
+                        <h2 className="primer-blankslate__heading">
+                            {query ? '未找到匹配的工具' : '暂无工具'}
+                        </h2>
+                        <p className="primer-blankslate__desc">
+                            {query
+                                ? `没有包含“${query}”的工具名称或标签，尝试更换关键词。`
+                                : '当前还没有可用的工具。'}
+                        </p>
+                        {query && (
+                            <Button
+                                type="button"
+                                size="small"
+                                onClick={() => setQuery('')}
+                            >
+                                清空搜索条件
+                            </Button>
+                        )}
+                    </div>
                 ) : (
                     <div className="tools-grid">
                         {filtered.map((tool, idx) =>
@@ -175,15 +236,15 @@ export default function ToolsHub({ tools }: Props) {
                                 <div
                                     key={tool.id}
                                     className="tool-card tool-card--instant primer-enter"
-                                    style={{ animationDelay: `${80 + idx * 35}ms` }}
+                                    style={{ animationDelay: `${idx * 35}ms` }}
                                 >
                                     <div className="tool-card__head">
                                         <span className="tool-card__icon" aria-hidden="true">
-                                            <ZapIcon size={18} />
+                                            <ZapIcon size={16} />
                                         </span>
                                         <h2 className="tool-card__title">{tool.title}</h2>
                                         {tool.badge && (
-                                            <span className="tool-card__badge">{tool.badge}</span>
+                                            <Label size="small">{tool.badge}</Label>
                                         )}
                                     </div>
                                     {tool.tags && tool.tags.length > 0 && (
@@ -209,7 +270,7 @@ export default function ToolsHub({ tools }: Props) {
                                 <a
                                     key={tool.id}
                                     className="tool-card primer-enter"
-                                    style={{ animationDelay: `${80 + idx * 35}ms` }}
+                                    style={{ animationDelay: `${idx * 35}ms` }}
                                     href={
                                         tool.href
                                             ? tool.href.endsWith('/')
@@ -220,11 +281,11 @@ export default function ToolsHub({ tools }: Props) {
                                 >
                                     <div className="tool-card__head">
                                         <span className="tool-card__icon" aria-hidden="true">
-                                            <CodeSquareIcon size={18} />
+                                            <CodeSquareIcon size={16} />
                                         </span>
                                         <h2 className="tool-card__title">{tool.title}</h2>
                                         {tool.badge && (
-                                            <span className="tool-card__badge">{tool.badge}</span>
+                                            <Label size="small">{tool.badge}</Label>
                                         )}
                                         <span className="tool-card__ext" aria-hidden="true">
                                             <ChevronRightIcon size={16} />

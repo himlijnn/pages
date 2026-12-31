@@ -89,7 +89,7 @@ const metaDescription =
                 href="/blogs/"
                 aria-label="返回博客"
             >
-                <ArrowLeftIcon size={18} />
+                <ArrowLeftIcon size={16} />
             </a>
         )}
 
@@ -105,7 +105,7 @@ const metaDescription =
             )}
             <div class="post-page__meta">
                 <span class="post-page__date">
-                    <CalendarIcon size={14} />
+                    <CalendarIcon size={16} />
                     <time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
                 </span>
                 {post.data.tags.length > 0 && (
@@ -135,7 +135,7 @@ const metaDescription =
                 {prevPost ? (
                     <a class="post-pager__card" href={`/blogs/${prevPost.id}/`}>
                         <span class="post-pager__dir">
-                            <ArrowLeftIcon size={14} />
+                            <ArrowLeftIcon size={16} />
                             <span>Prev</span>
                         </span>
                         <span class="post-pager__title">{prevPost.data.title}</span>
@@ -151,7 +151,7 @@ const metaDescription =
                     >
                         <span class="post-pager__dir">
                             <span>Next</span>
-                            <ArrowRightIcon size={14} />
+                            <ArrowRightIcon size={16} />
                         </span>
                         <span class="post-pager__title">{nextPost.data.title}</span>
                     </a>

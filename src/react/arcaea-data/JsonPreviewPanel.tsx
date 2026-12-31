@@ -1,16 +1,21 @@
-import { Banner, Button, ButtonGroup, Dialog, Textarea } from '@primer/react';
 import {
-    CheckCircleFillIcon,
+    Banner,
+    Button,
+    ButtonGroup,
+    Dialog,
+    Textarea,
+} from '@primer/react';
+import {
+    BookIcon,
     CheckIcon,
     CopyIcon,
     DownloadIcon,
-    InfoIcon,
-    SyncIcon,
     TrashIcon,
     UploadIcon,
 } from '@primer/octicons-react';
 import type React from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { copyText } from '../../utils/clipboard';
 import type { ValidationIssue } from '../../utils/arcaeaDataSchema';
 
 interface Props {
@@ -20,6 +25,7 @@ interface Props {
     errors: ValidationIssue[];
     warnings: ValidationIssue[];
     pendingRequiredCount?: number;
+    needsConfirm?: boolean;
     onRevealValidation?: () => void;
     onImport: (raw: string) => string[];
     onReset: () => void;
@@ -35,6 +41,7 @@ export default function JsonPreviewPanel({
     errors,
     warnings,
     pendingRequiredCount = 0,
+    needsConfirm = true,
     onRevealValidation,
     onImport,
     onReset,
@@ -43,20 +50,50 @@ export default function JsonPreviewPanel({
     topSlot,
 }: Props) {
     const [copied, setCopied] = useState(false);
+    const [pendingAction, setPendingAction] = useState<'clear' | 'example' | null>(null);
     const [showImport, setShowImport] = useState(false);
     const [importText, setImportText] = useState('');
     const [importError, setImportError] = useState('');
     const [importNotices, setImportNotices] = useState<string[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const confirmTimerRef = useRef<number | null>(null);
+
+    const cancelConfirm = () => {
+        setPendingAction(null);
+        if (confirmTimerRef.current !== null) {
+            window.clearTimeout(confirmTimerRef.current);
+            confirmTimerRef.current = null;
+        }
+    };
+
+    const armConfirm = (action: 'clear' | 'example') => {
+        setPendingAction(action);
+        if (confirmTimerRef.current !== null) {
+            window.clearTimeout(confirmTimerRef.current);
+        }
+        confirmTimerRef.current = window.setTimeout(() => {
+            setPendingAction(null);
+            confirmTimerRef.current = null;
+        }, 3000);
+    };
+
+    useEffect(() => {
+        if (!needsConfirm) cancelConfirm();
+    }, [needsConfirm]);
+
+    useEffect(() => {
+        return () => {
+            if (confirmTimerRef.current !== null) {
+                window.clearTimeout(confirmTimerRef.current);
+            }
+        };
+    }, []);
 
     const handleCopy = async () => {
         if (pendingRequiredCount > 0) onRevealValidation?.();
-        try {
-            await navigator.clipboard.writeText(jsonText);
+        if (await copyText(jsonText)) {
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1500);
-        } catch {
-            /* ignore */
         }
     };
 
@@ -92,11 +129,21 @@ export default function JsonPreviewPanel({
     };
 
     const handleReset = () => {
+        if (needsConfirm && pendingAction !== 'example') {
+            armConfirm('example');
+            return;
+        }
+        cancelConfirm();
         setImportNotices([]);
         onReset();
     };
 
     const handleClear = () => {
+        if (needsConfirm && pendingAction !== 'clear') {
+            armConfirm('clear');
+            return;
+        }
+        cancelConfirm();
         setImportNotices([]);
         onClear();
     };
@@ -114,20 +161,36 @@ export default function JsonPreviewPanel({
                 aria-label="上传 JSON 文件导入"
             />
 
-            {/* 1. 实时格式校验诊断 */}
+            {/* 1. 实时格式校验诊断（单 Banner 呈现最高优先级状态，避免多个 Banner 堆叠） */}
             {errors.length > 0 ? (
                 <Banner
                     variant="critical"
-                    title={`格式错误 (${errors.length})`}
+                    title={
+                        warnings.length > 0
+                            ? `格式错误 (${errors.length}) · 另有 ${warnings.length} 条规范提示`
+                            : `格式错误 (${errors.length})`
+                    }
                     description={
-                        <ul className="arc-diag-list">
-                            {errors.map((err, i) => (
-                                <li key={`${err.path}-${i}`}>
-                                    <strong>{err.label}：</strong>
-                                    <span>{err.message}</span>
-                                </li>
-                            ))}
-                        </ul>
+                        <>
+                            <ul className="arc-diag-list">
+                                {errors.map((err, i) => (
+                                    <li key={`${err.path}-${i}`}>
+                                        <strong>{err.label}：</strong>
+                                        <span>{err.message}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                            {warnings.length > 0 && (
+                                <ul className="arc-diag-list">
+                                    {warnings.map((w, i) => (
+                                        <li key={`w-${w.path}-${i}`}>
+                                            <strong>[提示] {w.label}：</strong>
+                                            <span>{w.message}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </>
                     }
                 />
             ) : warnings.length > 0 ? (
@@ -145,36 +208,7 @@ export default function JsonPreviewPanel({
                         </ul>
                     }
                 />
-            ) : pendingRequiredCount > 0 ? (
-                <div className="arc-status-draft" role="status">
-                    <InfoIcon size={16} />
-                    <span>已清空，待填 {pendingRequiredCount} 项</span>
-                </div>
-            ) : (
-                <div className="arc-status-ok" role="status">
-                    <CheckCircleFillIcon size={16} />
-                    <span>格式正确</span>
-                </div>
-            )}
-
-            {errors.length > 0 && warnings.length > 0 && (
-                <Banner
-                    variant="warning"
-                    title={`另有 ${warnings.length} 条规范提示`}
-                    description={
-                        <ul className="arc-diag-list">
-                            {warnings.map((w, i) => (
-                                <li key={`${w.path}-${i}`}>
-                                    <strong>{w.label}：</strong>
-                                    <span>{w.message}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    }
-                />
-            )}
-
-            {importNotices.length > 0 && (
+            ) : importNotices.length > 0 ? (
                 <Banner
                     variant="info"
                     title={`导入类型检查记录 (${importNotices.length})`}
@@ -186,6 +220,20 @@ export default function JsonPreviewPanel({
                             ))}
                         </ul>
                     }
+                />
+            ) : pendingRequiredCount > 0 ? (
+                <Banner
+                    variant="info"
+                    hideTitle
+                    title="待填写"
+                    description={`待填 ${pendingRequiredCount} 项`}
+                />
+            ) : (
+                <Banner
+                    variant="success"
+                    hideTitle
+                    title="格式正确"
+                    description="格式正确"
                 />
             )}
 
@@ -205,6 +253,7 @@ export default function JsonPreviewPanel({
                                 size="small"
                                 leadingVisual={UploadIcon}
                                 onClick={() => {
+                                    cancelConfirm();
                                     setImportError('');
                                     setShowImport(true);
                                 }}
@@ -214,18 +263,19 @@ export default function JsonPreviewPanel({
                             <Button
                                 type="button"
                                 size="small"
-                                leadingVisual={SyncIcon}
+                                leadingVisual={BookIcon}
                                 onClick={handleReset}
                             >
-                                重置
+                                {pendingAction === 'example' ? '确认示例' : '示例'}
                             </Button>
                             <Button
                                 type="button"
                                 size="small"
+                                variant="danger"
                                 leadingVisual={TrashIcon}
                                 onClick={handleClear}
                             >
-                                清空
+                                {pendingAction === 'clear' ? '确认清空' : '清空'}
                             </Button>
                         </ButtonGroup>
                         <ButtonGroup>
@@ -235,7 +285,7 @@ export default function JsonPreviewPanel({
                                 leadingVisual={copied ? CheckIcon : CopyIcon}
                                 onClick={handleCopy}
                             >
-                                {copied ? '已复制' : '复制'}
+                                复制
                             </Button>
                             <Button
                                 type="button"
@@ -259,13 +309,18 @@ export default function JsonPreviewPanel({
                     )}
                 </div>
 
-                <textarea
-                    className="arc-json-box__code"
-                    value={jsonText}
-                    readOnly
-                    spellCheck={false}
-                    aria-label={title}
-                />
+                <div className="arc-json-box__body">
+                    <Textarea
+                        className="arc-json-box__code"
+                        block
+                        rows={16}
+                        resize="vertical"
+                        value={jsonText}
+                        readOnly
+                        spellCheck={false}
+                        aria-label={title}
+                    />
+                </div>
             </section>
 
             {/* 4. Primer 导入 JSON Dialog */}
@@ -276,11 +331,6 @@ export default function JsonPreviewPanel({
                     width="xlarge"
                     onClose={() => setShowImport(false)}
                     footerButtons={[
-                        {
-                            buttonType: 'default',
-                            content: '从文件选择…',
-                            onClick: () => fileInputRef.current?.click(),
-                        },
                         {
                             buttonType: 'default',
                             content: '取消',
@@ -295,6 +345,16 @@ export default function JsonPreviewPanel({
                     ]}
                 >
                     <div className="arc-import-dialog">
+                        <div className="arc-import-dialog__toolbar">
+                            <Button
+                                type="button"
+                                size="small"
+                                leadingVisual={UploadIcon}
+                                onClick={() => fileInputRef.current?.click()}
+                            >
+                                从文件选择…
+                            </Button>
+                        </div>
                         <Textarea
                             block
                             rows={10}

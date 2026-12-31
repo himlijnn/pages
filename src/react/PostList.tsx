@@ -1,9 +1,10 @@
 import {
+    Button,
     CounterLabel,
     SegmentedControl,
     TextInput,
 } from '@primer/react';
-import { CalendarIcon, SearchIcon } from '@primer/octicons-react';
+import { CalendarIcon, SearchIcon, XIcon } from '@primer/octicons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getTagTone } from '../utils/tagTone';
 import PrimerRoot from './PrimerRoot';
@@ -41,7 +42,7 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
     const scrollRestoredRef = useRef(false);
 
     useEffect(() => {
-        const mql = window.matchMedia('(min-width: 768px) and (min-aspect-ratio: 1/1)');
+        const mql = window.matchMedia('(min-width: 768px)');
         const sync = () => setIsTwoCol(mql.matches);
         sync();
         mql.addEventListener('change', sync);
@@ -186,6 +187,10 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
         [timelineStops.length],
     );
 
+    const CardTitleTag = isPrimaryPage ? 'h2' : 'h3';
+    const YearTitleTag = isPrimaryPage ? 'h2' : 'h3';
+    const MonthTitleTag = isPrimaryPage ? 'h3' : 'h4';
+
     const renderPostCard = (p: PostItem, idx: number) => (
         <a
             key={p.slug}
@@ -202,10 +207,10 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
                     decoding="async"
                 />
             )}
-            <h3 className="blog-card__title">{p.title}</h3>
+            <CardTitleTag className="blog-card__title">{p.title}</CardTitleTag>
             <p className="blog-card__meta">
                 <span className="blog-card__date">
-                    <CalendarIcon size={14} />
+                    <CalendarIcon size={16} />
                     <time dateTime={p.dateISO}>{p.dateLabel}</time>
                 </span>
                 {p.tags.map((t) => (
@@ -266,14 +271,44 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
                                 placeholder="搜索内容或标签…"
                                 aria-label="搜索博客"
                                 block
+                                trailingAction={
+                                    query ? (
+                                        <TextInput.Action
+                                            type="button"
+                                            onClick={() => setQuery('')}
+                                            icon={XIcon}
+                                            aria-label="清空"
+                                            tooltipDirection="nw"
+                                        />
+                                    ) : undefined
+                                }
                             />
                         </div>
                     )}
                 </div>
 
                 {filtered.length === 0 ? (
-                    <div className="blog__empty">
-                        <p>这里什么也没有</p>
+                    <div className="primer-blankslate" role="status">
+                        <span className="primer-blankslate__icon" aria-hidden="true">
+                            <SearchIcon size={24} />
+                        </span>
+                        <h3 className="primer-blankslate__heading">
+                            {query ? '未找到匹配的文章' : '暂无文章'}
+                        </h3>
+                        <p className="primer-blankslate__desc">
+                            {query
+                                ? `没有包含“${query}”的内容或标签，尝试更换关键词。`
+                                : '这里还没有发布任何文章。'}
+                        </p>
+                        {query && (
+                            <Button
+                                type="button"
+                                size="small"
+                                onClick={() => setQuery('')}
+                            >
+                                清空搜索条件
+                            </Button>
+                        )}
                     </div>
                 ) : viewMode === 'card' ? (
                     isTwoCol ? (
@@ -302,13 +337,13 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
                         <div className="blog__toc">
                             {yearGroups.map(({ year, months }) => (
                                 <section key={year} className="blog__toc-year-group">
-                                    <h3 className="blog__toc-year">
+                                    <YearTitleTag className="blog__toc-year">
                                         <span
                                             className="timeline-node timeline-node--year"
                                             aria-hidden="true"
                                         />
                                         <span>{year} 年</span>
-                                    </h3>
+                                    </YearTitleTag>
                                     <div className="blog__toc-months">
                                         {months.map(([month, list]) => (
                                             <div
@@ -316,13 +351,13 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
                                                 id={`ym-${year}-${month}`}
                                                 className="blog__toc-group"
                                             >
-                                                <h4 className="blog__toc-month">
+                                                <MonthTitleTag className="blog__toc-month">
                                                     <span
                                                         className="timeline-node timeline-node--month"
                                                         aria-hidden="true"
                                                     />
                                                     <span>{month} 月</span>
-                                                </h4>
+                                                </MonthTitleTag>
                                                 <ul className="blog__toc-list">
                                                     {list.map((p) => (
                                                         <li key={p.slug}>
@@ -408,6 +443,7 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
                                                 key={stop.key}
                                                 type="button"
                                                 className={`timeline-scrubber__tick${idx === safeStopIdx ? ' is-active' : ''}${isNewYear ? ' is-year' : ''}`}
+                                                aria-current={idx === safeStopIdx ? 'location' : undefined}
                                                 onClick={() => jumpToStop(idx)}
                                             >
                                                 <span className="timeline-scrubber__label">

@@ -75,7 +75,7 @@ export const UNLOCK_CONDITION_TYPES: SelectOption<number>[] = [
 ];
 
 export const MAP_CHAPTERS_NORMAL: SelectOption<number>[] = [
-    { value: 0, label: '0 Event（活动章）' },
+    { value: 0, label: '0 Event' },
     { value: 1, label: '1 Lost World' },
     { value: 2, label: '2 Outer Reaches' },
     { value: 3, label: '3 Spire of Convergence' },
@@ -131,12 +131,12 @@ export const MAP_ITEM_TYPES: SelectOption<string>[] = [
 ];
 
 export const MAP_STEP_TYPES: SelectOption<string>[] = [
-    { value: 'plusstamina', label: 'plusstamina 体力回复格' },
-    { value: 'speedlimit', label: 'speedlimit 限速格' },
-    { value: 'randomsong', label: 'randomsong 随机曲目格' },
-    { value: 'wall_nell', label: 'wall_nell Nell 墙' },
-    { value: 'wall_impossible', label: 'wall_impossible 不可逾越之墙' },
-    { value: 'special_lament_rain', label: 'special_lament_rain Lament Rain 特殊格' },
+    { value: 'plusstamina', label: 'plusstamina 体力奖励' },
+    { value: 'speedlimit', label: 'speedlimit 流速限制' },
+    { value: 'randomsong', label: 'randomsong 随机曲目' },
+    { value: 'wall_nell', label: '' },
+    { value: 'wall_impossible', label: '' },
+    { value: 'special_lament_rain', label: '' },
 ];
 
 export const MAP_RESTRICT_TYPES: SelectOption<string>[] = [
@@ -148,7 +148,7 @@ export const MAP_RESTRICT_TYPES: SelectOption<string>[] = [
 export const MAP_REQUIRE_TYPES: SelectOption<string>[] = [
     { value: 'pack', label: 'pack 拥有曲包' },
     { value: 'single', label: 'single 拥有单曲' },
-    { value: 'chapter_maps', label: 'chapter_maps 完成章节地图' },
+    { value: 'chapter_maps', label: 'chapter_maps 完成章节地图数量' },
     { value: 'character', label: 'character 拥有搭档' },
     { value: 'chart_unlock', label: 'chart_unlock 解锁指定谱面' },
 ];

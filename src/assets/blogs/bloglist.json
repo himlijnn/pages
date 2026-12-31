@@ -95,8 +95,7 @@
                 "生活",
                 "杂谈"
             ],
-            "cover": true,
-            "hidden_until": "date"
+            "cover": true
         }
     ]
 }

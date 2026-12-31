@@ -2,11 +2,12 @@ import {
     Checkbox,
     CounterLabel,
     FormControl,
+    IconButton,
     Label,
     Select,
     TextInput,
 } from '@primer/react';
-import { AlertIcon, ChevronDownIcon, ChevronRightIcon } from '@primer/octicons-react';
+import { AlertFillIcon, ChevronDownIcon, ChevronRightIcon, XIcon } from '@primer/octicons-react';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BuildResult, FieldIssueMap, ValidationIssue } from '../../utils/arcaeaDataSchema';
@@ -130,8 +131,8 @@ export function ResizableSplit({
 
 /* ==================== Post-Clear Quiet Validation Hook ==================== */
 
-export function useClearedValidation(built: BuildResult) {
-    const [cleared, setCleared] = useState(false);
+export function useClearedValidation(built: BuildResult, initialCleared = false) {
+    const [cleared, setCleared] = useState(initialCleared);
     const [touched, setTouched] = useState<Set<string>>(() => new Set());
 
     const markCleared = useCallback(() => {
@@ -213,7 +214,7 @@ export function PrimerSection({
     children,
 }: PrimerSectionProps) {
     const [open, setOpen] = useState(defaultOpen);
-    const isExpanded = !collapsible || open || errorCount > 0;
+    const isExpanded = !collapsible || open;
     const showHeader = Boolean(
         collapsible ||
             title ||
@@ -227,23 +228,7 @@ export function PrimerSection({
             {showHeader && (
                 <div className={`arc-pbox__header${!isExpanded ? ' is-collapsed' : ''}`}>
                     <div className="arc-pbox__heading-group">
-                        {collapsible ? (
-                            <button
-                                type="button"
-                                className="arc-pbox__toggle"
-                                onClick={() => setOpen((v) => !v)}
-                                aria-expanded={isExpanded}
-                            >
-                                {isExpanded ? (
-                                    <ChevronDownIcon size={16} />
-                                ) : (
-                                    <ChevronRightIcon size={16} />
-                                )}
-                                {title && <span className="arc-pbox__title">{title}</span>}
-                            </button>
-                        ) : (
-                            title && <h3 className="arc-pbox__title">{title}</h3>
-                        )}
+                        {title && <h3 className="arc-pbox__title">{title}</h3>}
                         {badge !== undefined && badge !== 0 && badge !== '' && (
                             <CounterLabel>{badge}</CounterLabel>
                         )}
@@ -253,7 +238,22 @@ export function PrimerSection({
                             </Label>
                         )}
                     </div>
-                    {actions && <div className="arc-pbox__actions">{actions}</div>}
+                    {(actions || collapsible) && (
+                        <div className="arc-pbox__actions">
+                            {actions}
+                            {collapsible && (
+                                <IconButton
+                                    type="button"
+                                    size="small"
+                                    variant="invisible"
+                                    icon={isExpanded ? ChevronDownIcon : ChevronRightIcon}
+                                    aria-expanded={isExpanded}
+                                    aria-label={isExpanded ? '折叠' : '展开'}
+                                    onClick={() => setOpen((v) => !v)}
+                                />
+                            )}
+                        </div>
+                    )}
                 </div>
             )}
             {isExpanded && <div className="arc-pbox__body">{children}</div>}
@@ -326,6 +326,8 @@ export function PrimerTextField({
     typeTag,
     value,
     onChange,
+    placeholder,
+    caption,
     error,
     warning,
     required,
@@ -354,18 +356,31 @@ export function PrimerTextField({
                     list={list}
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
-                    placeholder={typePlaceholder(typeTag)}
+                    placeholder={placeholder ?? typePlaceholder(typeTag)}
                     spellCheck={false}
+                    trailingAction={
+                        value && !disabled ? (
+                            <TextInput.Action
+                                type="button"
+                                onClick={() => onChange('')}
+                                icon={XIcon}
+                                aria-label="清空"
+                                tooltipDirection="nw"
+                            />
+                        ) : undefined
+                    }
                 />
                 {error ? (
                     <FormControl.Validation variant="error">{error}</FormControl.Validation>
                 ) : warning ? (
                     <FormControl.Caption>
                         <span className="arc-fwarn">
-                            <AlertIcon size={12} />
+                            <AlertFillIcon size={12} />
                             <span>{warning}</span>
                         </span>
                     </FormControl.Caption>
+                ) : caption ? (
+                    <FormControl.Caption>{caption}</FormControl.Caption>
                 ) : null}
             </FormControl>
         </div>
@@ -374,6 +389,11 @@ export function PrimerTextField({
 
 /* ==================== Primer Select Field ==================== */
 
+interface PrimerSelectOptionGroup {
+    label: string;
+    options: { value: string | number; label: string }[];
+}
+
 interface PrimerSelectFieldProps {
     label: string;
     labelPrefix?: React.ReactNode;
@@ -381,7 +401,9 @@ interface PrimerSelectFieldProps {
     typeTag?: FieldTypeTag;
     value: string;
     onChange: (val: string) => void;
-    options: { value: string | number; label: string }[];
+    options?: { value: string | number; label: string }[];
+    optionGroups?: PrimerSelectOptionGroup[];
+    emptyOptionLabel?: string;
     caption?: string;
     error?: string;
     warning?: string;
@@ -396,39 +418,69 @@ export function PrimerSelectField({
     fieldKey,
     value,
     onChange,
-    options,
+    options = [],
+    optionGroups,
+    emptyOptionLabel,
+    caption,
     error,
     warning,
     required,
     disabled,
     fullWidth,
 }: PrimerSelectFieldProps) {
-    const hasCurrent = options.some((o) => String(o.value) === String(value));
+    const allOptions = optionGroups ? optionGroups.flatMap((g) => g.options) : options;
+    const hasCurrent = allOptions.some((o) => String(o.value) === String(value));
     return (
         <div className={`arc-fcell${fullWidth ? ' arc-fcell--full' : ''}`}>
             <FormControl required={required} disabled={disabled}>
                 <FormControl.Label>
-                    <FieldLabelContent label={label} fieldKey={fieldKey} prefix={labelPrefix} />
+                    <FieldLabelContent
+                        label={label}
+                        fieldKey={fieldKey}
+                        prefix={labelPrefix}
+                    />
                 </FormControl.Label>
-                <Select block value={value} onChange={(e) => onChange(e.target.value)}>
+                <Select
+                    block
+                    value={value}
+                    onChange={(e) => onChange(e.target.value)}
+                >
+                    {value === '' && emptyOptionLabel && (
+                        <Select.Option value="">{emptyOptionLabel}</Select.Option>
+                    )}
                     {!hasCurrent && value !== '' && (
                         <Select.Option value={value}>{value}（当前值）</Select.Option>
                     )}
-                    {options.map((o) => (
-                        <Select.Option key={String(o.value)} value={String(o.value)}>
-                            {o.label}
-                        </Select.Option>
-                    ))}
+                    {optionGroups
+                        ? optionGroups.map((g) => (
+                              <Select.OptGroup key={g.label} label={g.label}>
+                                  {g.options.map((o) => (
+                                      <Select.Option
+                                          key={String(o.value)}
+                                          value={String(o.value)}
+                                      >
+                                          {o.label}
+                                      </Select.Option>
+                                  ))}
+                              </Select.OptGroup>
+                          ))
+                        : options.map((o) => (
+                              <Select.Option key={String(o.value)} value={String(o.value)}>
+                                  {o.label}
+                              </Select.Option>
+                          ))}
                 </Select>
                 {error ? (
                     <FormControl.Validation variant="error">{error}</FormControl.Validation>
                 ) : warning ? (
                     <FormControl.Caption>
                         <span className="arc-fwarn">
-                            <AlertIcon size={12} />
+                            <AlertFillIcon size={12} />
                             <span>{warning}</span>
                         </span>
                     </FormControl.Caption>
+                ) : caption ? (
+                    <FormControl.Caption>{caption}</FormControl.Caption>
                 ) : null}
             </FormControl>
         </div>
@@ -450,6 +502,7 @@ interface PrimerCheckboxFieldProps {
 export function PrimerCheckboxField({
     label,
     fieldKey,
+    caption,
     warning,
     checked,
     onChange,
@@ -465,10 +518,12 @@ export function PrimerCheckboxField({
                 {warning ? (
                     <FormControl.Caption>
                         <span className="arc-fwarn">
-                            <AlertIcon size={12} />
+                            <AlertFillIcon size={12} />
                             <span>{warning}</span>
                         </span>
                     </FormControl.Caption>
+                ) : caption ? (
+                    <FormControl.Caption>{caption}</FormControl.Caption>
                 ) : null}
             </FormControl>
         </div>

@@ -1,10 +1,10 @@
 import {
     Button,
     ButtonGroup,
+    ConfirmationDialog,
     FormControl,
     IconButton,
     Label,
-    SegmentedControl,
     TextInput,
 } from '@primer/react';
 import {
@@ -50,23 +50,77 @@ import {
 } from './PrimerFormPrimitives';
 import { usePersistedState } from './usePersistedState';
 
-const MODES: { id: MapMode; label: string }[] = [
-    { id: 'normal', label: '常规地图' },
-    { id: 'beyond', label: 'Beyond 地图' },
-    { id: 'breached', label: 'Breached 失落章' },
+const CHAPTER_OPTIONS = [
+    ...MAP_CHAPTERS_NORMAL,
+    ...MAP_CHAPTERS_BEYOND,
+    ...MAP_CHAPTERS_BREACHED,
 ];
+
+function inferModeFromChapter(chapter: string): MapMode {
+    const n = Number.parseInt(chapter.trim(), 10);
+    if (Number.isFinite(n)) {
+        if (n >= 2000) return 'breached';
+        if (n >= 1000) return 'beyond';
+    }
+    return 'normal';
+}
+
+const DEFAULT_WORLDMAP_JSON = JSON.stringify(
+    buildWorldMapJson(createDefaultWorldMapState()).obj,
+    null,
+    2,
+);
+
+function isWorldMapEmpty(state: WorldMapState): boolean {
+    const s0 = state.steps[0];
+    return (
+        state.mapId === '' &&
+        state.chapter === '' &&
+        state.staminaCost === '' &&
+        state.coordinate === '' &&
+        state.customBg === '' &&
+        !state.isLegacy &&
+        !state.isRepeatable &&
+        !state.isLocked &&
+        !state.isLinkplayAllowed &&
+        !state.lephonActive &&
+        !state.lephonFinal &&
+        state.availableFrom === '' &&
+        state.availableTo === '' &&
+        state.currPosition === '' &&
+        state.currCapture === '' &&
+        state.beyondHealth === '' &&
+        !state.disableOver &&
+        state.newLaw === '' &&
+        state.chainInfoId === '' &&
+        state.chainInfoIndex === '' &&
+        state.requireLocalunlockSongid === '' &&
+        state.requireLocalunlockChallengeid === '' &&
+        state.affinities.length === 0 &&
+        state.requires.length === 0 &&
+        state.requiresAny.length === 0 &&
+        state.steps.length === 1 &&
+        Boolean(s0) &&
+        s0.capture === '' &&
+        s0.items.length === 0 &&
+        s0.stepTypes.length === 0 &&
+        s0.restrictType === '' &&
+        s0.restrictIds === ''
+    );
+}
 
 export default function WorldMapGenerator() {
     const [state, setState, resetState] = usePersistedState<WorldMapState>(
-        'arcdata:worldmap:v2',
-        createDefaultWorldMapState,
+        'arcdata:worldmap:v4',
+        createEmptyWorldMapState,
         normalizeWorldMapState,
     );
-    const [stepCountInput, setStepCountInput] = useState('3');
     const [activeStepIdx, setActiveStepIdx] = useState(0);
+    const [insertCountInput, setInsertCountInput] = useState('');
+    const [insertCaptureInput, setInsertCaptureInput] = useState('');
+    const [showDeleteStepConfirm, setShowDeleteStepConfirm] = useState(false);
 
     useEffect(() => {
-        setStepCountInput(String(state.steps.length));
         if (activeStepIdx >= state.steps.length) {
             setActiveStepIdx(Math.max(0, state.steps.length - 1));
         }
@@ -75,7 +129,6 @@ export default function WorldMapGenerator() {
     const built = useMemo(() => buildWorldMapJson(state), [state]);
     const jsonText = useMemo(() => JSON.stringify(built.obj, null, 2), [built.obj]);
     const {
-        cleared,
         errors,
         warnings,
         fieldErrors,
@@ -84,46 +137,59 @@ export default function WorldMapGenerator() {
         markCleared,
         resetCleared,
         touch,
-    } = useClearedValidation(built);
+    } = useClearedValidation(built, true);
 
     const patch = <K extends keyof WorldMapState>(key: K, value: WorldMapState[K]) => {
         touch(String(key));
         setState((prev) => ({ ...prev, [key]: value }));
     };
 
-    const switchMode = (mode: MapMode) => {
-        setState((prev) => {
-            const chapter =
-                mode === 'normal' ? '0' : mode === 'beyond' ? '1001' : '2001';
-            return { ...prev, mode, chapter };
-        });
+    const handleChapterChange = (chapter: string) => {
+        touch('chapter');
+        const mode = inferModeFromChapter(chapter);
+        setState((prev) => ({ ...prev, chapter, mode }));
     };
 
-    const stepCountInvalid = !/^\d+$/.test(stepCountInput.trim()) ||
-        Number(stepCountInput.trim()) < 1 ||
-        Number(stepCountInput.trim()) > 200;
+    const maxInsertable = Math.max(0, 200 - state.steps.length);
+    const insertCountTrim = insertCountInput.trim();
+    const insertCaptureTrim = insertCaptureInput.trim();
+    const insertCountNum = /^\d+$/.test(insertCountTrim)
+        ? Number.parseInt(insertCountTrim, 10)
+        : NaN;
+    const insertCountValid =
+        Number.isFinite(insertCountNum) && insertCountNum >= 1 && insertCountNum <= maxInsertable;
+    const insertCaptureInvalid =
+        insertCaptureTrim !== '' &&
+        (!/^-?\d+(?:\.\d+)?$/.test(insertCaptureTrim) || Number(insertCaptureTrim) < 0);
 
-    const applyStepCount = () => {
-        if (stepCountInvalid) return;
-        const target = Math.max(1, Math.min(200, Number.parseInt(stepCountInput.trim(), 10)));
-        setStepCountInput(String(target));
+    const handleInsertSteps = () => {
+        if (!insertCountValid || insertCaptureInvalid) return;
+        const insertAt = safeStepIdx + 1;
         setState((prev) => {
-            if (target === prev.steps.length) return prev;
-            if (target > prev.steps.length) {
-                const extra: MapStepState[] = [];
-                for (let i = prev.steps.length; i < target; i++) {
-                    extra.push(createDefaultStep(i));
-                }
-                return { ...prev, steps: [...prev.steps, ...extra] };
+            const added: MapStepState[] = [];
+            for (let i = 0; i < insertCountNum; i++) {
+                added.push({ ...createDefaultStep(0), capture: insertCaptureTrim });
             }
-            const kept = prev.steps.slice(0, target);
-            const removedItems = prev.steps.slice(target).flatMap((s) => s.items);
-            if (removedItems.length > 0 && kept.length > 0) {
-                const last = kept[kept.length - 1];
-                kept[kept.length - 1] = { ...last, items: [...last.items, ...removedItems] };
-            }
-            return { ...prev, steps: kept };
+            const next = [
+                ...prev.steps.slice(0, insertAt),
+                ...added,
+                ...prev.steps.slice(insertAt),
+            ].map((s, idx) => ({ ...s, position: idx }));
+            return { ...prev, steps: next };
         });
+        setActiveStepIdx(insertAt);
+    };
+
+    const handleDeleteStep = () => {
+        if (state.steps.length <= 1) return;
+        const nextLen = state.steps.length - 1;
+        setState((prev) => ({
+            ...prev,
+            steps: prev.steps
+                .filter((_, idx) => idx !== safeStepIdx)
+                .map((s, idx) => ({ ...s, position: idx })),
+        }));
+        setActiveStepIdx((i) => Math.min(i, nextLen - 1));
     };
 
     const patchStep = (idx: number, updater: (s: MapStepState) => MapStepState) => {
@@ -132,13 +198,6 @@ export default function WorldMapGenerator() {
             steps: prev.steps.map((s, i) => (i === idx ? updater(s) : s)),
         }));
     };
-
-    const chapterOptions =
-        state.mode === 'normal'
-            ? MAP_CHAPTERS_NORMAL
-            : state.mode === 'beyond'
-              ? MAP_CHAPTERS_BEYOND
-              : MAP_CHAPTERS_BREACHED;
 
     const isBeyond = state.mode === 'beyond' || state.mode === 'breached';
     const isBreached = state.mode === 'breached';
@@ -152,34 +211,17 @@ export default function WorldMapGenerator() {
 
     const totalStepErrors = state.steps.reduce((acc, _, idx) => acc + stepErrorCount(idx), 0);
 
-    const accessErrorCount = errors.filter(
+    const basicErrorCount = errors.filter(
         (e) =>
-            e.path === 'availableFrom' ||
-            e.path === 'availableTo' ||
-            e.path === 'chainInfoId' ||
-            e.path === 'chainInfoIndex' ||
-            e.path === 'requireLocalunlockSongid' ||
-            e.path === 'requireLocalunlockChallengeid' ||
-            e.path.startsWith('req.') ||
-            e.path.startsWith('reqAny.'),
+            !e.path.startsWith('step.') &&
+            e.path !== 'beyondHealth' &&
+            !e.path.startsWith('aff.'),
     ).length;
-
-    const accessConfiguredCount =
-        (!state.availableFromDefault ? 1 : 0) +
-        (!state.availableToDefault ? 1 : 0) +
-        (state.chainInfoId.trim() ? 1 : 0) +
-        (state.requireLocalunlockSongid.trim() ? 1 : 0) +
-        (state.requireLocalunlockChallengeid.trim() ? 1 : 0) +
-        state.requires.length +
-        state.requiresAny.length;
-
-    const selectedLawMeta = BREACHED_LAWS.find((l) => l.key === state.newLaw);
 
     const renderReqSection = (
         field: 'requires' | 'requiresAny',
         prefix: 'req' | 'reqAny',
         title: string,
-        subtitle: string,
         list: MapRequirementState[],
     ) => (
         <div className="arc-subpanel">
@@ -204,18 +246,61 @@ export default function WorldMapGenerator() {
                 <div className="arc-item-stack">
                     {list.map((r, idx) => {
                         const rp = `${prefix}.${r.uid}`;
+                        const needsValue =
+                            r.type === 'chapter_maps' || r.type === 'chart_unlock';
+                        const idLabel =
+                            r.type === 'character'
+                                ? '搭档 ID'
+                                : r.type === 'chapter_maps'
+                                  ? '章节 ID'
+                                  : r.type === 'chart_unlock'
+                                    ? '曲目 ID'
+                                    : '目标 ID';
+                        const idTypeTag =
+                            r.type === 'character' || r.type === 'chapter_maps'
+                                ? 'int'
+                                : 'ASCII';
                         return (
                             <div key={r.uid} className="arc-item-row">
-                                <div className="arc-fgrid arc-fgrid--3col">
+                                <div
+                                    className={
+                                        needsValue ? 'arc-fgrid arc-fgrid--3col' : 'arc-fgrid'
+                                    }
+                                >
                                     <PrimerSelectField
-                                        label={`条件 #${idx + 1} 类型`}
+                                        labelPrefix={
+                                            <Label
+                                                variant={
+                                                    field === 'requiresAny'
+                                                        ? 'secondary'
+                                                        : 'accent'
+                                                }
+                                                size="small"
+                                            >
+                                                {field === 'requiresAny'
+                                                    ? `OR #${idx + 1}`
+                                                    : `条件 #${idx + 1}`}
+                                            </Label>
+                                        }
+                                        label="类型"
                                         fieldKey="type"
                                         value={r.type}
                                         onChange={(v) =>
                                             patch(
                                                 field,
                                                 list.map((x) =>
-                                                    x.uid === r.uid ? { ...x, type: v } : x,
+                                                    x.uid === r.uid
+                                                        ? {
+                                                              ...x,
+                                                              type: v,
+                                                              value:
+                                                                  v === 'chart_unlock'
+                                                                      ? x.value || '2'
+                                                                      : v === 'chapter_maps'
+                                                                        ? x.value
+                                                                        : '',
+                                                          }
+                                                        : x,
                                                 ),
                                             )
                                         }
@@ -223,40 +308,67 @@ export default function WorldMapGenerator() {
                                         warning={fieldWarnings[`${rp}.type`]}
                                     />
                                     <PrimerTextField
-                                        label="目标 ID"
+                                        label={idLabel}
                                         fieldKey="id"
-                                        typeTag={r.type === 'character' ? 'int' : 'ASCII'}
+                                        typeTag={idTypeTag}
                                         required
                                         value={r.id}
-                                        onChange={(v) =>
+                                        onChange={(v) => {
+                                            touch(`${rp}.id`);
                                             patch(
                                                 field,
                                                 list.map((x) =>
                                                     x.uid === r.uid ? { ...x, id: v } : x,
                                                 ),
-                                            )
-                                        }
-                                        placeholder={
-                                            r.type === 'character' ? '搭档编号' : '曲包/曲目 ID'
-                                        }
+                                            );
+                                        }}
                                         error={fieldErrors[`${rp}.id`]}
                                     />
-                                    <PrimerTextField
-                                        label="附加数值 (可选)"
-                                        fieldKey="value"
-                                        typeTag="int"
-                                        value={r.value}
-                                        onChange={(v) =>
-                                            patch(
-                                                field,
-                                                list.map((x) =>
-                                                    x.uid === r.uid ? { ...x, value: v } : x,
-                                                ),
-                                            )
-                                        }
-                                        placeholder="留空不输出"
-                                        error={fieldErrors[`${rp}.value`]}
-                                    />
+                                    {r.type === 'chart_unlock' && (
+                                        <PrimerSelectField
+                                            label="难度"
+                                            fieldKey="value"
+                                            typeTag="int"
+                                            required
+                                            value={r.value || '2'}
+                                            onChange={(v) =>
+                                                patch(
+                                                    field,
+                                                    list.map((x) =>
+                                                        x.uid === r.uid
+                                                            ? { ...x, value: v }
+                                                            : x,
+                                                    ),
+                                                )
+                                            }
+                                            options={DIFFICULTIES.map((d) => ({
+                                                value: d.ratingClass,
+                                                label: `${d.ratingClass} ${d.name}`,
+                                            }))}
+                                            error={fieldErrors[`${rp}.value`]}
+                                        />
+                                    )}
+                                    {r.type === 'chapter_maps' && (
+                                        <PrimerTextField
+                                            label="数量"
+                                            fieldKey="value"
+                                            typeTag="int"
+                                            required
+                                            value={r.value}
+                                            onChange={(v) => {
+                                                touch(`${rp}.value`);
+                                                patch(
+                                                    field,
+                                                    list.map((x) =>
+                                                        x.uid === r.uid
+                                                            ? { ...x, value: v }
+                                                            : x,
+                                                    ),
+                                                );
+                                            }}
+                                            error={fieldErrors[`${rp}.value`]}
+                                        />
+                                    )}
                                 </div>
                                 <div className="arc-item-row__del">
                                     <IconButton
@@ -264,7 +376,7 @@ export default function WorldMapGenerator() {
                                         size="medium"
                                         variant="danger"
                                         icon={TrashIcon}
-                                        aria-label="删除前置条件"
+                                        aria-label="删除"
                                         onClick={() =>
                                             patch(
                                                 field,
@@ -286,22 +398,10 @@ export default function WorldMapGenerator() {
             left={
                 <div className="arc-form">
                 <PrimerSection
-                    actions={
-                        <SegmentedControl
-                            aria-label="世界地图模式"
-                            size="small"
-                            onChange={(idx) => switchMode(MODES[idx].id)}
-                        >
-                            {MODES.map((m) => (
-                                <SegmentedControl.Button
-                                    key={m.id}
-                                    selected={state.mode === m.id}
-                                >
-                                    {m.label}
-                                </SegmentedControl.Button>
-                            ))}
-                        </SegmentedControl>
-                    }
+                    title="基本信息"
+                    errorCount={basicErrorCount}
+                    collapsible
+                    defaultOpen
                 >
                     <div className="arc-fgrid">
                         <PrimerTextField
@@ -311,34 +411,31 @@ export default function WorldMapGenerator() {
                             required
                             value={state.mapId}
                             onChange={(v) => patch('mapId', v)}
-                            placeholder="例如 byd_lostcivilization"
                             error={fieldErrors.mapId}
                         />
-                        <PrimerTextField
-                            label="所属章节编号"
+                        <PrimerSelectField
+                            label="章节"
                             fieldKey="chapter"
                             typeTag="int"
                             required
-                            list="arcdata-map-chapters"
                             value={state.chapter}
-                            onChange={(v) => patch('chapter', v)}
-                            placeholder="0=活动, 1001=Beyond..."
+                            onChange={handleChapterChange}
+                            options={CHAPTER_OPTIONS}
+                            emptyOptionLabel="请选择"
                             error={fieldErrors.chapter}
                         />
                         <PrimerTextField
-                            label="章节排布坐标"
+                            label="坐标"
                             fieldKey="coordinate"
                             typeTag="string"
                             required
                             monospace
                             value={state.coordinate}
                             onChange={(v) => patch('coordinate', v)}
-                            placeholder="0,0 或 -120,80"
                             error={fieldErrors.coordinate}
-                            caption="必须为 x,y 两个整数（英文逗号分隔）"
                         />
                         <PrimerTextField
-                            label="单次游玩体力消耗"
+                            label="体力消耗"
                             fieldKey="stamina_cost"
                             typeTag="int"
                             required
@@ -347,98 +444,156 @@ export default function WorldMapGenerator() {
                             error={fieldErrors.staminaCost}
                         />
                         <PrimerTextField
-                            label="自定义背景"
-                            fieldKey="custom_bg"
-                            typeTag="ASCII"
-                            value={state.customBg}
-                            onChange={(v) => patch('customBg', v)}
-                            placeholder="留空默认"
-                            error={fieldErrors.customBg}
+                            label="当前台阶"
+                            fieldKey="curr_position"
+                            typeTag="int"
+                            required
+                            value={state.currPosition}
+                            onChange={(v) => patch('currPosition', v)}
+                            error={fieldErrors.currPosition}
+                            warning={fieldWarnings.currPosition}
                         />
-                        <div className="arc-fcell">
-                            <div className="arc-fgrid">
-                                <PrimerTextField
-                                    label="初始台阶索引"
-                                    fieldKey="curr_position"
-                                    typeTag="int"
-                                    required
-                                    value={state.currPosition}
-                                    onChange={(v) => patch('currPosition', v)}
-                                    error={fieldErrors.currPosition}
-                                    warning={fieldWarnings.currPosition}
-                                />
-                                <PrimerTextField
-                                    label="初始推进值"
-                                    fieldKey="curr_capture"
-                                    typeTag="number"
-                                    required
-                                    value={state.currCapture}
-                                    onChange={(v) => patch('currCapture', v)}
-                                    error={fieldErrors.currCapture}
-                                />
-                            </div>
-                        </div>
+                        <PrimerTextField
+                            label="当前推进值"
+                            fieldKey="curr_capture"
+                            typeTag="number"
+                            required
+                            value={state.currCapture}
+                            onChange={(v) => patch('currCapture', v)}
+                            error={fieldErrors.currCapture}
+                        />
+                        
+                        <PrimerTextField
+                            label="起始时间 (-1 不限)"
+                            fieldKey="available_from"
+                            typeTag="int"
+                            required
+                            value={state.availableFrom}
+                            onChange={(v) => patch('availableFrom', v)}
+                            error={fieldErrors.availableFrom}
+                            warning={fieldWarnings.availableFrom}
+                        />
+                        <PrimerTextField
+                            label="截止时间 (-1 不限)"
+                            fieldKey="available_to"
+                            typeTag="int"
+                            required
+                            value={state.availableTo}
+                            onChange={(v) => patch('availableTo', v)}
+                            error={fieldErrors.availableTo}
+                            warning={fieldWarnings.availableTo}
+                        />
                     </div>
 
-                    <datalist id="arcdata-map-chapters">
-                        {chapterOptions.map((c) => (
-                            <option key={c.value} value={String(c.value)}>
-                                {c.label}
-                            </option>
-                        ))}
-                    </datalist>
-
-                    <div className="arc-divider" />
+                <div className="arc-divider" />
 
                     <div className="arc-check-grid">
                         <PrimerCheckboxField
-                            label="无限循环地图"
+                            label="循环"
                             fieldKey="is_repeatable"
-                            caption="完成后重置可重复游玩"
                             checked={state.isRepeatable}
                             onChange={(v) => patch('isRepeatable', v)}
                         />
                         <PrimerCheckboxField
-                            label="旧版体力翻倍标识"
+                            label="体力翻倍（旧版）"
                             fieldKey="is_legacy"
-                            caption="服务器响应保留字段"
                             checked={state.isLegacy}
                             onChange={(v) => patch('isLegacy', v)}
                         />
                         <PrimerCheckboxField
-                            label="初始锁定状态"
+                            label="锁定"
                             fieldKey="is_locked"
-                            caption="玩家未达成前置条件时锁定"
                             checked={state.isLocked}
                             onChange={(v) => patch('isLocked', v)}
                         />
                         <PrimerCheckboxField
-                            label="允许 Link Play 推进"
+                            label="Link Play"
                             fieldKey="is_linkplay_allowed"
-                            caption="可在多人联机模式同步推进"
                             checked={state.isLinkplayAllowed}
                             onChange={(v) => patch('isLinkplayAllowed', v)}
                         />
                         <PrimerCheckboxField
-                            label="Lephon 激活标志"
+                            label="Lephon 激活"
                             fieldKey="lephon_active"
                             checked={state.lephonActive}
                             onChange={(v) => patch('lephonActive', v)}
                         />
                         <PrimerCheckboxField
-                            label="Lephon 终局标志"
+                            label="Lephon 终局"
                             fieldKey="lephon_final"
                             checked={state.lephonFinal}
                             onChange={(v) => patch('lephonFinal', v)}
                         />
                     </div>
+
+             
+
+                    <div className="arc-fgrid">
+                        <PrimerTextField
+                            label="自定义背景"
+                            fieldKey="custom_bg"
+                            typeTag="ASCII"
+                            fullWidth
+                            value={state.customBg}
+                            onChange={(v) => patch('customBg', v)}
+                            error={fieldErrors.customBg}
+                        />
+
+                        <PrimerTextField
+                            label="连锁信息 ID"
+                            fieldKey="chain_info.id"
+                            typeTag="ASCII"
+                            value={state.chainInfoId}
+                            onChange={(v) => patch('chainInfoId', v)}
+                            error={fieldErrors.chainInfoId}
+                            warning={fieldWarnings.chainInfoId}
+                        />
+                        <PrimerTextField
+                            label="连锁信息索引"
+                            fieldKey="chain_info.index"
+                            typeTag="int"
+                            value={state.chainInfoIndex}
+                            onChange={(v) => patch('chainInfoIndex', v)}
+                            error={fieldErrors.chainInfoIndex}
+                        />
+                        <PrimerTextField
+                            label="本地解锁所需曲目 ID"
+                            fieldKey="require_localunlock_songid"
+                            typeTag="ASCII"
+                            value={state.requireLocalunlockSongid}
+                            onChange={(v) => patch('requireLocalunlockSongid', v)}
+                            error={fieldErrors.requireLocalunlockSongid}
+                        />
+                        <PrimerTextField
+                            label="本地解锁所需挑战 ID"
+                            fieldKey="require_localunlock_challengeid"
+                            typeTag="ASCII"
+                            value={state.requireLocalunlockChallengeid}
+                            onChange={(v) => patch('requireLocalunlockChallengeid', v)}
+                            error={fieldErrors.requireLocalunlockChallengeid}
+                        />
+                    </div>
+
+                    <div className="arc-divider" />
+
+                    {renderReqSection('requires', 'req', '条件', state.requires)}
+                    {renderReqSection(
+                        'requiresAny',
+                        'reqAny',
+                        '条件 (OR)',
+                        state.requiresAny,
+                    )}
                 </PrimerSection>
 
                 {isBeyond && (
-                    <PrimerSection>
+                    <PrimerSection
+                        title={isBreached ? 'Breached 配置' : 'Beyond 配置'}
+                        collapsible
+                        defaultOpen
+                    >
                         <div className="arc-fgrid">
                             <PrimerTextField
-                                label="Beyond 血量上限"
+                                label="Beyond 地图长度"
                                 fieldKey="beyond_health"
                                 typeTag="int"
                                 required
@@ -448,16 +603,15 @@ export default function WorldMapGenerator() {
                             />
                             <div className="arc-fcell arc-fcell--align-check">
                                 <PrimerCheckboxField
-                                    label="禁用越界推进"
+                                    label="禁用溢出"
                                     fieldKey="disable_over"
-                                    caption="单次推进超出当前台阶时不溢出至下一格"
                                     checked={state.disableOver}
                                     onChange={(v) => patch('disableOver', v)}
                                 />
                             </div>
                             {isBreached && (
                                 <PrimerSelectField
-                                    label="失落章特殊法则"
+                                    label="失落章法则"
                                     fieldKey="new_law"
                                     typeTag="enum"
                                     fullWidth
@@ -465,9 +619,8 @@ export default function WorldMapGenerator() {
                                     onChange={(v) => patch('newLaw', v)}
                                     options={BREACHED_LAWS.map((law) => ({
                                         value: law.key,
-                                        label: law.key ? `${law.key} — ${law.title}` : law.title,
+                                        label: law.key ? `${law.key} ${law.title}` : law.title,
                                     }))}
-                                    caption={selectedLawMeta?.desc}
                                 />
                             )}
                         </div>
@@ -548,7 +701,7 @@ export default function WorldMapGenerator() {
                                                     size="medium"
                                                     variant="danger"
                                                     icon={TrashIcon}
-                                                    aria-label="删除亲和搭档"
+                                                    aria-label="删除"
                                                     onClick={() =>
                                                         patch(
                                                             'affinities',
@@ -568,41 +721,12 @@ export default function WorldMapGenerator() {
                 )}
 
                 <PrimerSection
-                    title="steps"
+                    title="台阶"
                     badge={state.steps.length}
                     errorCount={totalStepErrors}
-                    actions={
-                        <div className="arc-step-resizer">
-                            <FormControl>
-                                <FormControl.Label visuallyHidden>台阶总格数</FormControl.Label>
-                                <TextInput
-                                    size="small"
-                                    monospace
-                                    inputMode="numeric"
-                                    validationStatus={stepCountInvalid ? 'error' : undefined}
-                                    value={stepCountInput}
-                                    onChange={(e) => setStepCountInput(e.target.value)}
-                                    aria-label="台阶总格数 (1–200)"
-                                    style={{ width: '76px' }}
-                                />
-                            </FormControl>
-                            <Button
-                                type="button"
-                                size="small"
-                                disabled={stepCountInvalid}
-                                onClick={applyStepCount}
-                            >
-                                应用格数
-                            </Button>
-                        </div>
-                    }
+                    collapsible
+                    defaultOpen
                 >
-                    {stepCountInvalid && (
-                        <div className="arc-inline-err">
-                            台阶总数必须为 1 至 200 之间的整数 (int)
-                        </div>
-                    )}
-
                     <div className="arc-step-strip" role="tablist" aria-label="选择编辑台阶">
                         {state.steps.map((step, idx) => {
                             const selected = idx === safeStepIdx;
@@ -633,44 +757,114 @@ export default function WorldMapGenerator() {
                         })}
                     </div>
 
+                    <div className="arc-step-insert">
+                        <FormControl>
+                            <FormControl.Label>新增台阶数</FormControl.Label>
+                            <TextInput
+                                size="small"
+                                monospace
+                                inputMode="numeric"
+                                validationStatus={
+                                    insertCountTrim !== '' && !insertCountValid
+                                        ? 'error'
+                                        : undefined
+                                }
+                                value={insertCountInput}
+                                onChange={(e) => setInsertCountInput(e.target.value)}
+                                placeholder="int"
+                                style={{ width: '80px' }}
+                            />
+                        </FormControl>
+                        <FormControl>
+                            <FormControl.Label>每台阶步数</FormControl.Label>
+                            <TextInput
+                                size="small"
+                                monospace
+                                inputMode="decimal"
+                                validationStatus={insertCaptureInvalid ? 'error' : undefined}
+                                value={insertCaptureInput}
+                                onChange={(e) => setInsertCaptureInput(e.target.value)}
+                                placeholder="number"
+                                style={{ width: '88px' }}
+                            />
+                        </FormControl>
+                        <Button
+                            type="button"
+                            size="small"
+                            leadingVisual={PlusIcon}
+                            disabled={!insertCountValid || insertCaptureInvalid}
+                            onClick={handleInsertSteps}
+                        >
+                            在当前台阶后插入
+                        </Button>
+                    </div>
+
                     <div className="arc-step-editor" role="tabpanel">
                         <div className="arc-step-editor__bar">
                             <div className="arc-step-editor__title">
-                                <strong>Step {safeStepIdx}</strong>
                                 <Label variant="secondary" size="small">
                                     position = {safeStepIdx}
                                 </Label>
                                 {safeStepIdx === state.steps.length - 1 && (
                                     <Label variant="accent" size="small">
-                                        终点格
+                                        终点
                                     </Label>
                                 )}
                             </div>
-                            <ButtonGroup>
+                            <div className="arc-step-editor__actions">
+                                <ButtonGroup>
+                                    <Button
+                                        type="button"
+                                        size="small"
+                                        leadingVisual={ArrowLeftIcon}
+                                        disabled={safeStepIdx <= 0}
+                                        onClick={() => setActiveStepIdx((i) => Math.max(0, i - 1))}
+                                    >
+                                        上一级
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="small"
+                                        trailingVisual={ArrowRightIcon}
+                                        disabled={safeStepIdx >= state.steps.length - 1}
+                                        onClick={() =>
+                                            setActiveStepIdx((i) =>
+                                                Math.min(state.steps.length - 1, i + 1),
+                                            )
+                                        }
+                                    >
+                                        下一级
+                                    </Button>
+                                </ButtonGroup>
                                 <Button
                                     type="button"
                                     size="small"
-                                    leadingVisual={ArrowLeftIcon}
-                                    disabled={safeStepIdx <= 0}
-                                    onClick={() => setActiveStepIdx((i) => Math.max(0, i - 1))}
+                                    variant="danger"
+                                    leadingVisual={TrashIcon}
+                                    disabled={state.steps.length <= 1}
+                                    onClick={() => setShowDeleteStepConfirm(true)}
                                 >
-                                    上一格
+                                    删除
                                 </Button>
-                                <Button
-                                    type="button"
-                                    size="small"
-                                    trailingVisual={ArrowRightIcon}
-                                    disabled={safeStepIdx >= state.steps.length - 1}
-                                    onClick={() =>
-                                        setActiveStepIdx((i) =>
-                                            Math.min(state.steps.length - 1, i + 1),
-                                        )
-                                    }
-                                >
-                                    下一格
-                                </Button>
-                            </ButtonGroup>
+                            </div>
                         </div>
+
+                        {showDeleteStepConfirm && (
+                            <ConfirmationDialog
+                                title={`删除台阶 #${safeStepIdx}？`}
+                                confirmButtonContent="删除"
+                                cancelButtonContent="取消"
+                                confirmButtonType="danger"
+                                onClose={(gesture) => {
+                                    setShowDeleteStepConfirm(false);
+                                    if (gesture === 'confirm') {
+                                        handleDeleteStep();
+                                    }
+                                }}
+                            >
+                                该台阶的推进值、限制条件与奖励配置将被移除，此操作不可撤销。
+                            </ConfirmationDialog>
+                        )}
 
                         <div className="arc-fgrid">
                             <PrimerTextField
@@ -679,14 +873,14 @@ export default function WorldMapGenerator() {
                                 typeTag="number"
                                 required
                                 value={activeStep.capture}
-                                onChange={(v) =>
-                                    patchStep(safeStepIdx, (s) => ({ ...s, capture: v }))
-                                }
+                                onChange={(v) => {
+                                    touch(`${sp}.capture`);
+                                    patchStep(safeStepIdx, (s) => ({ ...s, capture: v }));
+                                }}
                                 error={fieldErrors[`${sp}.capture`]}
-                                caption="终点台阶通常填 0"
                             />
                             <PrimerSelectField
-                                label="选曲限制类型"
+                                label="选曲限制"
                                 fieldKey="restrict_type"
                                 typeTag="enum"
                                 value={activeStep.restrictType}
@@ -699,22 +893,22 @@ export default function WorldMapGenerator() {
                             {activeStep.restrictType && (
                                 <>
                                     <PrimerTextField
-                                        label="限制目标 ID"
+                                        label="限制 ID"
                                         fieldKey="restrict_id / restrict_ids"
                                         typeTag="ASCII"
                                         required
                                         value={activeStep.restrictIds}
-                                        onChange={(v) =>
+                                        onChange={(v) => {
+                                            touch(`${sp}.restrictIds`);
                                             patchStep(safeStepIdx, (s) => ({
                                                 ...s,
                                                 restrictIds: v,
-                                            }))
-                                        }
-                                        placeholder="单个填 id1；多个用逗号分隔 id1, id2"
+                                            }));
+                                        }}
                                         error={fieldErrors[`${sp}.restrictIds`]}
                                     />
                                     <PrimerSelectField
-                                        label="限制游玩难度"
+                                        label="限制难度"
                                         fieldKey="restrict_difficulty"
                                         typeTag="int"
                                         value={String(activeStep.restrictDifficulty)}
@@ -737,15 +931,14 @@ export default function WorldMapGenerator() {
                             )}
                         </div>
 
-                        <div className="arc-divider" />
-                        <div className="arc-sublabel">台阶特殊机制 (step_type)</div>
+                       
                         <div className="arc-check-grid">
                             {MAP_STEP_TYPES.map((st) => {
                                 const active = activeStep.stepTypes.includes(st.value);
                                 return (
                                     <PrimerCheckboxField
                                         key={st.value}
-                                        label={st.label.split(' — ')[1] ?? st.label}
+                                        label={st.label.replace(/^\S+\s+/, '')}
                                         fieldKey={st.value}
                                         checked={active}
                                         onChange={(checked) =>
@@ -766,35 +959,36 @@ export default function WorldMapGenerator() {
                             <div className="arc-fgrid">
                                 {activeStep.stepTypes.includes('plusstamina') && (
                                     <PrimerTextField
-                                        label="回复体力数值"
+                                        label="体力奖励值"
                                         fieldKey="plus_stamina_value"
                                         typeTag="int"
                                         required
                                         value={activeStep.plusStaminaValue}
-                                        onChange={(v) =>
+                                        onChange={(v) => {
+                                            touch(`${sp}.plusStaminaValue`);
                                             patchStep(safeStepIdx, (s) => ({
                                                 ...s,
                                                 plusStaminaValue: v,
-                                            }))
-                                        }
+                                            }));
+                                        }}
                                         error={fieldErrors[`${sp}.plusStaminaValue`]}
                                     />
                                 )}
                                 {activeStep.stepTypes.includes('speedlimit') && (
                                     <PrimerTextField
-                                        label="最大流速限制 (×10)"
+                                        label="流速限制 (×10)"
                                         fieldKey="speed_limit_value"
                                         typeTag="int"
                                         required
                                         value={activeStep.speedLimitValue}
-                                        onChange={(v) =>
+                                        onChange={(v) => {
+                                            touch(`${sp}.speedLimitValue`);
                                             patchStep(safeStepIdx, (s) => ({
                                                 ...s,
                                                 speedLimitValue: v,
-                                            }))
-                                        }
+                                            }));
+                                        }}
                                         error={fieldErrors[`${sp}.speedLimitValue`]}
-                                        caption="例如 30 代表限速 ≤ 3.0"
                                     />
                                 )}
                             </div>
@@ -802,7 +996,7 @@ export default function WorldMapGenerator() {
 
                         <div className="arc-subpanel">
                             <div className="arc-subpanel__head">
-                                <div className="arc-sublabel">台阶奖励道具 (items)</div>
+                                <div className="arc-sublabel">奖励</div>
                                 <Button
                                     type="button"
                                     size="small"
@@ -822,7 +1016,7 @@ export default function WorldMapGenerator() {
                                         }))
                                     }
                                 >
-                                    添加奖励
+                                    添加
                                 </Button>
                             </div>
 
@@ -838,9 +1032,15 @@ export default function WorldMapGenerator() {
                                             it.type !== 'fragment' && it.type !== 'memory';
                                         return (
                                             <div key={it.uid} className="arc-item-row">
-                                                <div className="arc-fgrid arc-fgrid--3col">
+                                                <div
+                                                    className={
+                                                        needsId && needsAmount
+                                                            ? 'arc-fgrid arc-fgrid--3col'
+                                                            : 'arc-fgrid'
+                                                    }
+                                                >
                                                     <PrimerSelectField
-                                                        label="奖励类型"
+                                                        label="奖励"
                                                         fieldKey="type"
                                                         value={it.type}
                                                         onChange={(newType) =>
@@ -867,8 +1067,7 @@ export default function WorldMapGenerator() {
                                                                                   newType ===
                                                                                       'memory' ||
                                                                                   newType === 'core'
-                                                                                      ? x.amount ||
-                                                                                        '1'
+                                                                                      ? x.amount
                                                                                       : '',
                                                                           }
                                                                         : x,
@@ -878,85 +1077,84 @@ export default function WorldMapGenerator() {
                                                         options={MAP_ITEM_TYPES}
                                                         warning={fieldWarnings[`${ip}.type`]}
                                                     />
-                                                    {it.type === 'core' ? (
-                                                        <PrimerSelectField
-                                                            label="核心类型 ID"
-                                                            fieldKey="id"
-                                                            required
-                                                            value={it.id || 'core_generic'}
-                                                            onChange={(v) =>
-                                                                patchStep(safeStepIdx, (s) => ({
-                                                                    ...s,
-                                                                    items: s.items.map((x) =>
-                                                                        x.uid === it.uid
-                                                                            ? { ...x, id: v }
-                                                                            : x,
-                                                                    ),
-                                                                }))
-                                                            }
-                                                            options={MAP_CORES}
-                                                            error={fieldErrors[`${ip}.id`]}
-                                                        />
-                                                    ) : (
+                                                    {needsId &&
+                                                        (it.type === 'core' ? (
+                                                            <PrimerSelectField
+                                                                label="核心 ID"
+                                                                fieldKey="id"
+                                                                required
+                                                                value={it.id || 'core_generic'}
+                                                                onChange={(v) =>
+                                                                    patchStep(safeStepIdx, (s) => ({
+                                                                        ...s,
+                                                                        items: s.items.map((x) =>
+                                                                            x.uid === it.uid
+                                                                                ? { ...x, id: v }
+                                                                                : x,
+                                                                        ),
+                                                                    }))
+                                                                }
+                                                                options={MAP_CORES}
+                                                                error={fieldErrors[`${ip}.id`]}
+                                                            />
+                                                        ) : (
+                                                            <PrimerTextField
+                                                                label={
+                                                                    it.type === 'character'
+                                                                        ? '搭档 ID'
+                                                                        : '目标 ID'
+                                                                }
+                                                                fieldKey="id"
+                                                                typeTag={
+                                                                    it.type === 'character'
+                                                                        ? 'int'
+                                                                        : 'ASCII'
+                                                                }
+                                                                required
+                                                                value={it.id}
+                                                                onChange={(v) => {
+                                                                    touch(`${ip}.id`);
+                                                                    patchStep(safeStepIdx, (s) => ({
+                                                                        ...s,
+                                                                        items: s.items.map((x) =>
+                                                                            x.uid === it.uid
+                                                                                ? { ...x, id: v }
+                                                                                : x,
+                                                                        ),
+                                                                    }));
+                                                                }}
+                                                                error={fieldErrors[`${ip}.id`]}
+                                                            />
+                                                        ))}
+                                                    {needsAmount && (
                                                         <PrimerTextField
-                                                            label="奖励目标 ID"
-                                                            fieldKey="id"
-                                                            typeTag={
-                                                                it.type === 'character'
-                                                                    ? 'int'
-                                                                    : 'ASCII'
-                                                            }
-                                                            required={needsId}
-                                                            value={it.id}
-                                                            onChange={(v) =>
+                                                            label="数量"
+                                                            fieldKey="amount"
+                                                            typeTag="int"
+                                                            required
+                                                            value={it.amount}
+                                                            onChange={(v) => {
+                                                                touch(`${ip}.amount`);
                                                                 patchStep(safeStepIdx, (s) => ({
                                                                     ...s,
                                                                     items: s.items.map((x) =>
                                                                         x.uid === it.uid
-                                                                            ? { ...x, id: v }
+                                                                            ? { ...x, amount: v }
                                                                             : x,
                                                                     ),
-                                                                }))
-                                                            }
-                                                            placeholder={
-                                                                needsId
-                                                                    ? it.type === 'character'
-                                                                        ? '搭档整数编号'
-                                                                        : '曲目 / 解锁项 ID'
-                                                                    : '残片/源点无需填写'
-                                                            }
-                                                            error={fieldErrors[`${ip}.id`]}
+                                                                }));
+                                                            }}
+                                                            error={fieldErrors[`${ip}.amount`]}
                                                         />
                                                     )}
-                                                    <PrimerTextField
-                                                        label="数量"
-                                                        fieldKey="amount"
-                                                        typeTag="int"
-                                                        required={needsAmount}
-                                                        value={it.amount}
-                                                        onChange={(v) =>
-                                                            patchStep(safeStepIdx, (s) => ({
-                                                                ...s,
-                                                                items: s.items.map((x) =>
-                                                                    x.uid === it.uid
-                                                                        ? { ...x, amount: v }
-                                                                        : x,
-                                                                ),
-                                                            }))
-                                                        }
-                                                        placeholder={
-                                                            needsAmount ? '正整数' : '留空不输出'
-                                                        }
-                                                        error={fieldErrors[`${ip}.amount`]}
-                                                    />
                                                 </div>
                                                 <div className="arc-item-row__del">
                                                     <IconButton
                                                         type="button"
-                                                        size="small"
+                                                        size="medium"
                                                         variant="danger"
                                                         icon={TrashIcon}
-                                                        aria-label="删除台阶奖励"
+                                                        aria-label="删除"
                                                         onClick={() =>
                                                             patchStep(safeStepIdx, (s) => ({
                                                                 ...s,
@@ -975,141 +1173,34 @@ export default function WorldMapGenerator() {
                         </div>
                     </div>
                 </PrimerSection>
-
-                <PrimerSection
-                    title="开放时段、连锁信息与前置条件"
-                    badge={accessConfiguredCount > 0 ? `${accessConfiguredCount}` : undefined}
-                    errorCount={accessErrorCount}
-                    collapsible
-                    defaultOpen={false}
-                >
-                    <div className="arc-fgrid">
-                        <div className="arc-fcell">
-                            <PrimerCheckboxField
-                                label="不限开放起始时间"
-                                fieldKey="available_from = -1"
-                                checked={state.availableFromDefault}
-                                onChange={(v) => patch('availableFromDefault', v)}
-                            />
-                            {!state.availableFromDefault && (
-                                <PrimerTextField
-                                    label="开放起始时间戳"
-                                    fieldKey="available_from"
-                                    typeTag="int"
-                                    required
-                                    value={state.availableFrom}
-                                    onChange={(v) => patch('availableFrom', v)}
-                                    placeholder="10位(秒)或13位(毫秒)时间戳"
-                                    error={fieldErrors.availableFrom}
-                                    warning={fieldWarnings.availableFrom}
-                                />
-                            )}
-                        </div>
-                        <div className="arc-fcell">
-                            <PrimerCheckboxField
-                                label="常驻地图不截止"
-                                fieldKey="available_to = -1"
-                                checked={state.availableToDefault}
-                                onChange={(v) => patch('availableToDefault', v)}
-                            />
-                            {!state.availableToDefault && (
-                                <PrimerTextField
-                                    label="开放截止时间戳"
-                                    fieldKey="available_to"
-                                    typeTag="int"
-                                    required
-                                    value={state.availableTo}
-                                    onChange={(v) => patch('availableTo', v)}
-                                    placeholder="10位(秒)或13位(毫秒)时间戳"
-                                    error={fieldErrors.availableTo}
-                                    warning={fieldWarnings.availableTo}
-                                />
-                            )}
-                        </div>
-
-                        <PrimerTextField
-                            label="连锁地图组 ID"
-                            fieldKey="chain_info.id"
-                            typeTag="ASCII"
-                            value={state.chainInfoId}
-                            onChange={(v) => patch('chainInfoId', v)}
-                            placeholder="留空不输出 chain_info"
-                            error={fieldErrors.chainInfoId}
-                            warning={fieldWarnings.chainInfoId}
-                        />
-                        <PrimerTextField
-                            label="连锁地图序号"
-                            fieldKey="chain_info.index"
-                            typeTag="int"
-                            value={state.chainInfoIndex}
-                            onChange={(v) => patch('chainInfoIndex', v)}
-                            error={fieldErrors.chainInfoIndex}
-                        />
-                        <PrimerTextField
-                            label="本地解锁曲目 ID"
-                            fieldKey="require_localunlock_songid"
-                            typeTag="ASCII"
-                            value={state.requireLocalunlockSongid}
-                            onChange={(v) => patch('requireLocalunlockSongid', v)}
-                            placeholder="可选"
-                            error={fieldErrors.requireLocalunlockSongid}
-                        />
-                        <PrimerTextField
-                            label="本地解锁挑战 ID"
-                            fieldKey="require_localunlock_challengeid"
-                            typeTag="ASCII"
-                            value={state.requireLocalunlockChallengeid}
-                            onChange={(v) => patch('requireLocalunlockChallengeid', v)}
-                            placeholder="可选"
-                            error={fieldErrors.requireLocalunlockChallengeid}
-                        />
-                    </div>
-
-                    {renderReqSection(
-                        'requires',
-                        'req',
-                        '必选前置条件 (requires)',
-                        '列表中所有条件均需满足（首项将同步填充旧版 require_type / require_id / require_value）',
-                        state.requires,
-                    )}
-                    {renderReqSection(
-                        'requiresAny',
-                        'reqAny',
-                        '任选前置条件 (requires_any)',
-                        '满足列表中任意一项条件即可解锁该地图',
-                        state.requiresAny,
-                    )}
-                </PrimerSection>
             </div>
             }
             right={
                 <JsonPreviewPanel
-                    title="世界地图单块 JSON"
+                    title="JSON"
                     jsonText={jsonText}
                     fileName={`map_${state.mapId.trim() || 'world'}.json`}
                     errors={errors}
                     warnings={warnings}
                     pendingRequiredCount={pendingRequiredCount}
+                    needsConfirm={!isWorldMapEmpty(state) && jsonText !== DEFAULT_WORLDMAP_JSON}
                     onRevealValidation={resetCleared}
                     importPlaceholder={'{\n  "map_id": "example_map",\n  "chapter": 0,\n  "steps": []\n}'}
                     onImport={(raw) => {
                         const { state: next, notices } = parseWorldMapJson(raw);
                         resetCleared();
                         setState(next);
-                        setStepCountInput(String(next.steps.length));
                         setActiveStepIdx(0);
                         return notices;
                     }}
                     onReset={() => {
                         resetCleared();
-                        resetState();
-                        setStepCountInput('3');
+                        setState(createDefaultWorldMapState());
                         setActiveStepIdx(0);
                     }}
                     onClear={() => {
                         markCleared();
-                        setState(createEmptyWorldMapState());
-                        setStepCountInput('1');
+                        resetState();
                         setActiveStepIdx(0);
                     }}
                 />

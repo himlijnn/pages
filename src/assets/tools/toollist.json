@@ -27,6 +27,16 @@
             "tags": [
                 "Arcaea"
             ]
+        },
+        {
+            "idx": 3,
+            "id": "arcaea-world",
+            "title": "Arcaea world map 生成",
+            "has_page": true,
+            "description": "在线生成单块 world map JSON",
+            "tags": [
+                "Arcaea"
+            ]
         }
     ]
 }

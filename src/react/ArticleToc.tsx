@@ -71,22 +71,26 @@ export default function ArticleToc({ headings }: Props) {
     return (
         <aside className="timeline-scrubber article-toc" aria-label="文章目录">
             <div className="timeline-scrubber__current">目录</div>
-            <div className="timeline-scrubber__rail article-toc__rail">
+            <nav className="timeline-scrubber__rail article-toc__rail" aria-label="文章章节导航">
                 {items.map((h, idx) => {
                     const level = Math.max(0, h.depth - minDepth);
                     return (
-                        <button
+                        <a
                             key={h.slug}
-                            type="button"
+                            href={`#${h.slug}`}
                             className={`timeline-scrubber__tick${idx === activeIdx ? ' is-active' : ''}`}
+                            aria-current={idx === activeIdx ? 'location' : undefined}
                             style={{ paddingLeft: `${8 + level * 12}px` }}
-                            onClick={() => jumpTo(idx)}
+                            onClick={(e) => {
+                                e.preventDefault();
+                                jumpTo(idx);
+                            }}
                         >
                             <span className="timeline-scrubber__label">{h.text}</span>
-                        </button>
+                        </a>
                     );
                 })}
-            </div>
+            </nav>
         </aside>
     );
 }

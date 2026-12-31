@@ -990,23 +990,39 @@ export function createDefaultStep(position: number, empty = true): MapStepState 
 }
 
 export function createDefaultWorldMapState(): WorldMapState {
+    const mkStep = (
+        position: number,
+        capture: string,
+        items: MapStepItemState[] = [],
+    ): MapStepState => ({
+        position,
+        capture,
+        items,
+        stepTypes: [],
+        plusStaminaValue: '',
+        speedLimitValue: '',
+        restrictType: '',
+        restrictIds: '',
+        restrictDifficulty: -1,
+    });
+
     return {
         mode: 'normal',
-        mapId: 'example_map',
-        chapter: '0',
+        mapId: 'seclusion',
+        chapter: '6',
         staminaCost: '2',
-        coordinate: '0,0',
+        coordinate: '0,-16',
         customBg: '',
         isLegacy: false,
         isRepeatable: false,
-        isLocked: false,
+        isLocked: true,
         isLinkplayAllowed: false,
         lephonActive: false,
         lephonFinal: false,
         availableFromDefault: true,
         availableFrom: '-1',
-        availableToDefault: true,
-        availableTo: '-1',
+        availableToDefault: false,
+        availableTo: '9999999999999',
         currPosition: '0',
         currCapture: '0',
         beyondHealth: '100',
@@ -1017,9 +1033,17 @@ export function createDefaultWorldMapState(): WorldMapState {
         requireLocalunlockSongid: '',
         requireLocalunlockChallengeid: '',
         affinities: [],
-        requires: [],
+        requires: [{ uid: nextUid(), type: 'pack', id: 'observer', value: '' }],
         requiresAny: [],
-        steps: [createDefaultStep(0, false), createDefaultStep(1, false), createDefaultStep(2, false)],
+        steps: [
+            mkStep(0, '10'),
+            mkStep(1, '10', [{ uid: nextUid(), type: 'core', id: 'core_generic', amount: '1' }]),
+            mkStep(2, '15', [{ uid: nextUid(), type: 'fragment', id: '', amount: '250' }]),
+            mkStep(3, '15', [{ uid: nextUid(), type: 'core', id: 'core_generic', amount: '1' }]),
+            mkStep(4, '20'),
+            mkStep(5, '20'),
+            mkStep(6, '0', [{ uid: nextUid(), type: 'world_song', id: 'seclusion', amount: '' }]),
+        ],
     };
 }
 
@@ -1027,9 +1051,9 @@ export function createEmptyWorldMapState(): WorldMapState {
     return {
         mode: 'normal',
         mapId: '',
-        chapter: '0',
-        staminaCost: '2',
-        coordinate: '0,0',
+        chapter: '',
+        staminaCost: '',
+        coordinate: '',
         customBg: '',
         isLegacy: false,
         isRepeatable: false,
@@ -1038,22 +1062,22 @@ export function createEmptyWorldMapState(): WorldMapState {
         lephonActive: false,
         lephonFinal: false,
         availableFromDefault: true,
-        availableFrom: '-1',
+        availableFrom: '',
         availableToDefault: true,
-        availableTo: '-1',
-        currPosition: '0',
-        currCapture: '0',
-        beyondHealth: '100',
+        availableTo: '',
+        currPosition: '',
+        currCapture: '',
+        beyondHealth: '',
         disableOver: false,
         newLaw: '',
         chainInfoId: '',
-        chainInfoIndex: '0',
+        chainInfoIndex: '',
         requireLocalunlockSongid: '',
         requireLocalunlockChallengeid: '',
         affinities: [],
         requires: [],
         requiresAny: [],
-        steps: [{ ...createDefaultStep(0), capture: '0' }],
+        steps: [createDefaultStep(0)],
     };
 }
 
@@ -1202,13 +1226,7 @@ export function buildWorldMapJson(state: WorldMapState): BuildResult {
         }
     }
 
-    const checkTimestampField = (
-        isDefault: boolean,
-        raw: string,
-        path: string,
-        label: string,
-    ): number => {
-        if (isDefault) return -1;
+    const checkTimestampField = (raw: string, path: string, label: string): number => {
         const res = validateInt(ic, path, label, raw, {
             required: true,
             min: -1,
@@ -1218,23 +1236,25 @@ export function buildWorldMapJson(state: WorldMapState): BuildResult {
         if (res.valid && res.value >= 0) {
             const digits = String(res.value).length;
             if (digits !== 10 && digits !== 13) {
-                ic.warn(path, label, `当前整数长度为 ${digits} 位，Arcaea 通常使用 10 位(秒)或 13 位(毫秒)时间戳`);
+                ic.warn(
+                    path,
+                    label,
+                    `当前整数长度为 ${digits} 位，Arcaea 通常使用 10 位(秒)或 13 位(毫秒)时间戳`,
+                );
             }
         }
         return res.value;
     };
 
     const availFrom = checkTimestampField(
-        state.availableFromDefault,
         state.availableFrom,
         'availableFrom',
-        '开放起始时间 (available_from)',
+        '起始时间 (available_from)',
     );
     const availTo = checkTimestampField(
-        state.availableToDefault,
         state.availableTo,
         'availableTo',
-        '开放截止时间 (available_to)',
+        '截止时间 (available_to)',
     );
 
     if (availFrom > 0 && availTo > 0 && availTo < availFrom) {
@@ -1271,14 +1291,19 @@ export function buildWorldMapJson(state: WorldMapState): BuildResult {
                 );
             }
             const item: Record<string, unknown> = { type: r.type, id: idTrim };
-            const valRes = validateInt(
-                ic,
-                `${rp}.value`,
-                `${groupLabel} #${idx + 1} 数值 (value)`,
-                r.value,
-                { required: false, fallback: 1 },
-            );
-            if (valRes.present) item.value = valRes.value;
+            const needsValue = r.type === 'chapter_maps' || r.type === 'chart_unlock';
+            if (needsValue) {
+                const valRes = validateInt(
+                    ic,
+                    `${rp}.value`,
+                    `${groupLabel} #${idx + 1} ${r.type === 'chart_unlock' ? '难度 (value)' : '数量 (value)'}`,
+                    r.value,
+                    r.type === 'chart_unlock'
+                        ? { required: true, min: 0, max: 4, fallback: 2 }
+                        : { required: true, min: 1, fallback: 1 },
+                );
+                if (valRes.present) item.value = valRes.value;
+            }
             return item;
         });
 
@@ -1398,27 +1423,30 @@ export function buildWorldMapJson(state: WorldMapState): BuildResult {
                     it.type === 'chart_unlock';
 
                 const rawId = it.type === 'core' ? it.id.trim() || 'core_generic' : it.id.trim();
-                if (needsId && !rawId) {
-                    ic.error(`${ip}.id`, `${iLabel} 目标 ID`, '必填');
-                } else if (rawId && !isAscii(rawId)) {
-                    ic.error(`${ip}.id`, `${iLabel} 目标 ID`, '奖励 ID 仅允许 ASCII 字符');
+                if (needsId) {
+                    if (!rawId) {
+                        ic.error(`${ip}.id`, `${iLabel} 目标 ID`, '必填');
+                    } else if (!isAscii(rawId)) {
+                        ic.error(`${ip}.id`, `${iLabel} 目标 ID`, '奖励 ID 仅允许 ASCII 字符');
+                    } else if (it.type === 'character' && !INT_RE.test(rawId)) {
+                        ic.error(
+                            `${ip}.id`,
+                            `${iLabel} 搭档 ID`,
+                            `搭档奖励 ID 需为整数搭档编号（当前 "${rawId}"）`,
+                        );
+                    }
+                    if (rawId) io.id = rawId;
                 }
-                if (it.type === 'character' && rawId && !INT_RE.test(rawId)) {
-                    ic.error(
-                        `${ip}.id`,
-                        `${iLabel} 搭档 ID`,
-                        `搭档奖励 ID 需为整数搭档编号（当前 "${rawId}"）`,
-                    );
-                }
-                if (rawId) io.id = rawId;
 
                 const needsAmount = it.type === 'fragment' || it.type === 'memory' || it.type === 'core';
-                const amtRes = validateInt(ic, `${ip}.amount`, `${iLabel} 数量 (amount)`, it.amount, {
-                    required: needsAmount,
-                    min: 1,
-                    fallback: 1,
-                });
-                if (amtRes.present) io.amount = amtRes.value;
+                if (needsAmount) {
+                    const amtRes = validateInt(ic, `${ip}.amount`, `${iLabel} 数量 (amount)`, it.amount, {
+                        required: true,
+                        min: 1,
+                        fallback: 1,
+                    });
+                    if (amtRes.present) io.amount = amtRes.value;
+                }
                 return io;
             });
         }

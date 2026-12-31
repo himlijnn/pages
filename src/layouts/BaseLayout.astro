@@ -94,9 +94,10 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
                             : 'light';
                     }
                     var root = document.documentElement;
+                    var hc = window.matchMedia('(prefers-contrast: more)').matches;
                     root.setAttribute('data-color-mode', t);
-                    root.setAttribute('data-light-theme', 'light');
-                    root.setAttribute('data-dark-theme', 'dark_dimmed');
+                    root.setAttribute('data-light-theme', hc ? 'light_high_contrast' : 'light');
+                    root.setAttribute('data-dark-theme', hc ? 'dark_high_contrast' : 'dark_dimmed');
                 } catch (e) {
                     /* ignore */
                 }
@@ -184,10 +185,12 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
             class="back-to-top"
             aria-label="回到顶部"
         >
-            <ArrowUpIcon size={18} />
+            <ArrowUpIcon size={16} />
         </button>
 
         <script>
+            import { copyText } from '../utils/clipboard';
+
             const w = window as Window & {
                 __codeCopyBound?: boolean;
                 __backToTopBound?: boolean;
@@ -199,12 +202,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
                     if (!btn) return;
                     const pre = btn.parentElement?.querySelector('pre');
                     if (!pre) return;
-                    try {
-                        await navigator.clipboard.writeText(pre.innerText);
+                    if (await copyText(pre.innerText)) {
                         btn.classList.add('is-copied');
                         window.setTimeout(() => btn.classList.remove('is-copied'), 1600);
-                    } catch {
-                        /* ignore */
                     }
                 });
             }

@@ -1,5 +1,5 @@
 import { Banner, Button, IconButton, Label, SegmentedControl } from '@primer/react';
-import { ChevronDownIcon, ChevronRightIcon, PlusIcon, TrashIcon } from '@primer/octicons-react';
+import { ChevronDownIcon, ChevronRightIcon, InboxIcon, PlusIcon, TrashIcon } from '@primer/octicons-react';
 import { useMemo, useState } from 'react';
 import checkImg from '../../assets/unlock/check.png';
 import checkboxImg from '../../assets/unlock/checkbox.png';
@@ -539,7 +539,7 @@ function ConditionEditor({
                             variant="invisible"
                             icon={open ? ChevronDownIcon : ChevronRightIcon}
                             aria-expanded={open}
-                            aria-label={open ? '折叠详细信息' : '展开详细信息'}
+                            aria-label={open ? '折叠' : '展开'}
                             onClick={() => setOpen((v) => !v)}
                         />
                     )}
@@ -548,7 +548,7 @@ function ConditionEditor({
                         size="medium"
                         variant="danger"
                         icon={TrashIcon}
-                        aria-label="删除此解锁条件"
+                        aria-label="删除"
                         onClick={onRemove}
                     />
                 </div>
@@ -567,7 +567,6 @@ function ConditionEditor({
                         value={cond.credit ?? ''}
                         onChange={(v) => patch({ credit: v })}
                         error={fieldErrors[`${p}.credit`]}
-                        caption="消耗指定数量残片后永久解锁"
                     />
                 )}
 
@@ -586,7 +585,6 @@ function ConditionEditor({
                                 required
                                 value={cond.song_id ?? ''}
                                 onChange={(v) => patch({ song_id: v })}
-                                placeholder="例如 infinityheaven"
                                 error={fieldErrors[`${p}.song_id`]}
                             />
                             <PrimerSelectField
@@ -636,9 +634,7 @@ function ConditionEditor({
                         fullWidth
                         value={cond.rating ?? ''}
                         onChange={(v) => patch({ rating: v })}
-                        placeholder="1100（代表 Potential 11.000）"
                         error={fieldErrors[`${p}.rating`]}
-                        caption="必须填乘以 100 后的整数，例如 11.000 应填 1100"
                     />
                 )}
 
@@ -1016,6 +1012,8 @@ function UnlocksLivePreview({ state }: { state: UnlockState }) {
     return (
         <PrimerSection
             title="预览"
+            collapsible
+            defaultOpen
             actions={
                 <div className="arc-preview-controls">
                     <PrimerCheckboxField
@@ -1071,10 +1069,20 @@ function UnlocksLivePreview({ state }: { state: UnlockState }) {
     );
 }
 
+const DEFAULT_UNLOCK_JSON = JSON.stringify(
+    buildUnlockJson(createDefaultUnlockState()).obj,
+    null,
+    2,
+);
+
+function isUnlockEmpty(state: UnlockState): boolean {
+    return state.songId === '' && state.ratingClass === 2 && state.conditions.length === 0;
+}
+
 export default function UnlocksGenerator() {
     const [state, setState, resetState] = usePersistedState<UnlockState>(
-        'arcdata:unlocks:v2',
-        createDefaultUnlockState,
+        'arcdata:unlocks:v3',
+        createEmptyUnlockState,
         normalizeUnlockState,
     );
 
@@ -1090,7 +1098,7 @@ export default function UnlocksGenerator() {
         markCleared,
         resetCleared,
         touch,
-    } = useClearedValidation(built);
+    } = useClearedValidation(built, true);
 
     const addCondition = () => {
         touch('conditions');
@@ -1109,7 +1117,7 @@ export default function UnlocksGenerator() {
         <ResizableSplit
             left={
                 <div className="arc-form">
-                <PrimerSection>
+                <PrimerSection title="基本信息" collapsible defaultOpen>
                     <div className="arc-fgrid">
                         <PrimerTextField
                             label="目标曲目 ID"
@@ -1121,7 +1129,6 @@ export default function UnlocksGenerator() {
                                 touch('songId');
                                 setState((prev) => ({ ...prev, songId: v }));
                             }}
-                            placeholder="例如 chronostasis"
                             error={fieldErrors.songId}
                         />
                         <PrimerSelectField
@@ -1140,13 +1147,15 @@ export default function UnlocksGenerator() {
                 </PrimerSection>
 
                 <PrimerSection
-                    title="conditions"
+                    title="条件"
                     badge={state.conditions.length}
+                    collapsible
+                    defaultOpen
                     actions={
                         <Button
                             type="button"
                             size="small"
-                            variant="primary"
+                            variant="default"
                             leadingVisual={PlusIcon}
                             onClick={addCondition}
                         >
@@ -1163,7 +1172,23 @@ export default function UnlocksGenerator() {
                     )}
                     <div className="arc-cond-stack">
                         {state.conditions.length === 0 ? (
-                            <p className="arc-empty-hint">点击右上角“添加条件”创建第一条解锁规则。</p>
+                            <div className="primer-blankslate" role="status">
+                                <span className="primer-blankslate__icon" aria-hidden="true">
+                                    <InboxIcon size={24} />
+                                </span>
+                                <h4 className="primer-blankslate__heading">暂无解锁条件</h4>
+                                <p className="primer-blankslate__desc">
+                                    添加至少一条规则以生成有效的 unlocks 配置。
+                                </p>
+                                <Button
+                                    type="button"
+                                    size="small"
+                                    leadingVisual={PlusIcon}
+                                    onClick={addCondition}
+                                >
+                                    添加条件
+                                </Button>
+                            </div>
                         ) : (
                             state.conditions.map((c, idx) => (
                                 <ConditionEditor
@@ -1205,6 +1230,7 @@ export default function UnlocksGenerator() {
                 errors={errors}
                 warnings={warnings}
                 pendingRequiredCount={pendingRequiredCount}
+                needsConfirm={!isUnlockEmpty(state) && jsonText !== DEFAULT_UNLOCK_JSON}
                 onRevealValidation={resetCleared}
                 importPlaceholder={'{\n  "songId": "saikyostronger",\n  "ratingClass": 2,\n  "conditions": []\n}'}
                 topSlot={<UnlocksLivePreview state={state} />}
@@ -1216,11 +1242,11 @@ export default function UnlocksGenerator() {
                 }}
                 onReset={() => {
                     resetCleared();
-                    resetState();
+                    setState(createDefaultUnlockState());
                 }}
                 onClear={() => {
                     markCleared();
-                    setState(createEmptyUnlockState());
+                    resetState();
                 }}
             />
             }

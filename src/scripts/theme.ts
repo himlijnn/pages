@@ -13,11 +13,24 @@ export function getMode(): Mode {
         : 'light';
 }
 
+export function isHighContrast(): boolean {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia('(prefers-contrast: more)').matches;
+}
+
+function lightThemeName(): string {
+    return isHighContrast() ? 'light_high_contrast' : 'light';
+}
+
+function darkThemeName(): string {
+    return isHighContrast() ? 'dark_high_contrast' : 'dark_dimmed';
+}
+
 export function applyMode(mode: Mode): void {
     const root = rootEl();
     root.setAttribute('data-color-mode', mode);
-    root.setAttribute('data-light-theme', 'light');
-    root.setAttribute('data-dark-theme', 'dark_dimmed');
+    root.setAttribute('data-light-theme', lightThemeName());
+    root.setAttribute('data-dark-theme', darkThemeName());
     try {
         localStorage.setItem(KEY, mode);
     } catch {
@@ -44,8 +57,8 @@ if (typeof document !== 'undefined') {
     const syncDocTheme = (docEl: HTMLElement) => {
         const mode = storedMode();
         docEl.setAttribute('data-color-mode', mode);
-        docEl.setAttribute('data-light-theme', 'light');
-        docEl.setAttribute('data-dark-theme', 'dark_dimmed');
+        docEl.setAttribute('data-light-theme', lightThemeName());
+        docEl.setAttribute('data-dark-theme', darkThemeName());
     };
 
     document.addEventListener('astro:before-swap', (ev) => {
@@ -75,13 +88,17 @@ if (typeof document !== 'undefined') {
             new CustomEvent('theme-mode-change', { detail: { mode: next } }),
         );
     });
+    const contrastMql = window.matchMedia('(prefers-contrast: more)');
+    contrastMql.addEventListener('change', () => {
+        applyModeRaw(getMode());
+    });
 }
 
 function applyModeRaw(mode: Mode): void {
     const root = rootEl();
     root.setAttribute('data-color-mode', mode);
-    root.setAttribute('data-light-theme', 'light');
-    root.setAttribute('data-dark-theme', 'dark_dimmed');
+    root.setAttribute('data-light-theme', lightThemeName());
+    root.setAttribute('data-dark-theme', darkThemeName());
 }
 
 export async function toggleTheme(e?: {

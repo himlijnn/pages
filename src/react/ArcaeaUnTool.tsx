@@ -1,4 +1,4 @@
-import { Button, ButtonGroup, CounterLabel, Label, Textarea } from '@primer/react';
+import { Button, ButtonGroup, CounterLabel, Label, TextInput, Textarea } from '@primer/react';
 import {
     CheckIcon,
     CopyIcon,
@@ -7,8 +7,10 @@ import {
     UploadIcon,
 } from '@primer/octicons-react';
 import { useMemo, useRef, useState } from 'react';
+import { copyText } from '../utils/clipboard';
 import { md5 } from '../utils/md5';
 import PrimerRoot from './PrimerRoot';
+import { ResizableSplit } from './arcaea-data/PrimerFormPrimitives';
 
 interface UnPair {
     key: string;
@@ -64,23 +66,17 @@ export default function ArcaeaUnTool() {
 
     const handleCopy = async () => {
         if (!result) return;
-        try {
-            await navigator.clipboard.writeText(result);
+        if (await copyText(result)) {
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1500);
-        } catch {
-            /* ignore */
         }
     };
 
     const handleCopyMd5 = async () => {
         if (!hash) return;
-        try {
-            await navigator.clipboard.writeText(hash);
+        if (await copyText(hash)) {
             setCopiedMd5(true);
             window.setTimeout(() => setCopiedMd5(false), 1500);
-        } catch {
-            /* ignore */
         }
     };
 
@@ -97,144 +93,161 @@ export default function ArcaeaUnTool() {
 
     return (
         <PrimerRoot>
-            <div className="codec-tool">
-                <section className="arc-pbox">
-                    <div className="arc-pbox__header">
-                        <div className="arc-pbox__heading-group">
-                            <label className="arc-pbox__title" htmlFor="un-input">
-                                输入 un(.plist) 内容
-                            </label>
-                            {fileName && (
-                                <Label variant="secondary" size="small">
-                                    {fileName}
-                                </Label>
-                            )}
+            <div className="arcdata-tool">
+                <ResizableSplit
+                    left={
+                        <div className="arc-form">
+                            <section className="arc-pbox">
+                                <div className="arc-pbox__header">
+                                    <div className="arc-pbox__heading-group">
+                                        <label className="arc-pbox__title" htmlFor="un-input">
+                                            输入 un(.plist) 内容
+                                        </label>
+                                        {fileName && (
+                                            <Label variant="secondary" size="small">
+                                                {fileName}
+                                            </Label>
+                                        )}
+                                    </div>
+                                    <div className="arc-pbox__actions">
+                                        <input
+                                            ref={fileInputRef}
+                                            type="file"
+                                            className="tool-instant__file-hidden"
+                                            onChange={handleFileChange}
+                                            aria-label="选择 un 文件"
+                                        />
+                                        <ButtonGroup>
+                                            <Button
+                                                type="button"
+                                                size="small"
+                                                leadingVisual={UploadIcon}
+                                                onClick={() => fileInputRef.current?.click()}
+                                            >
+                                                上传
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="small"
+                                                variant="danger"
+                                                leadingVisual={TrashIcon}
+                                                onClick={() => {
+                                                    setXml('');
+                                                    setFileName('');
+                                                }}
+                                                disabled={!xml}
+                                            >
+                                                清空
+                                            </Button>
+                                        </ButtonGroup>
+                                    </div>
+                                </div>
+                                <div className="arc-pbox__body">
+                                    <Textarea
+                                        id="un-input"
+                                        block
+                                        rows={14}
+                                        resize="vertical"
+                                        value={xml}
+                                        onChange={(e) => {
+                                            setFileName('');
+                                            setXml(e.target.value);
+                                        }}
+                                        placeholder={
+                                            '输入内容或上传文件\n<key>aegleseeker|2|103</key>\n<integer>1</integer>\n…'
+                                        }
+                                        spellCheck={false}
+                                        style={{ fontFamily: 'var(--fontStack-monospace)' }}
+                                    />
+                                </div>
+                            </section>
                         </div>
-                        <div className="arc-pbox__actions">
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                className="tool-instant__file-hidden"
-                                onChange={handleFileChange}
-                                aria-label="选择 un 文件"
-                            />
-                            <ButtonGroup>
-                                <Button
-                                    type="button"
-                                    size="small"
-                                    leadingVisual={UploadIcon}
-                                    onClick={() => fileInputRef.current?.click()}
-                                >
-                                    上传
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="small"
-                                    leadingVisual={TrashIcon}
-                                    onClick={() => {
-                                        setXml('');
-                                        setFileName('');
-                                    }}
-                                    disabled={!xml}
-                                >
-                                    清空
-                                </Button>
-                            </ButtonGroup>
-                        </div>
-                    </div>
-                    <div className="arc-pbox__body">
-                        <Textarea
-                            id="un-input"
-                            block
-                            rows={6}
-                            resize="vertical"
-                            value={xml}
-                            onChange={(e) => {
-                                setFileName('');
-                                setXml(e.target.value);
-                            }}
-                            placeholder={
-                                '输入内容或上传文件\n<key>aegleseeker|2|103</key>\n<integer>1</integer>\n…'
-                            }
-                            spellCheck={false}
-                            style={{ fontFamily: 'var(--fontStack-monospace)' }}
-                        />
-                    </div>
-                </section>
+                    }
+                    right={
+                        <aside className="arc-pane" aria-label="计算结果与排序输出">
+                            <section className="arc-pbox">
+                                <div className="arc-pbox__header">
+                                    <div className="arc-pbox__heading-group">
+                                        <h3 className="arc-pbox__title">计算 un_k</h3>
+                                    </div>
+                                    <div className="arc-pbox__actions">
+                                        <Button
+                                            type="button"
+                                            size="small"
+                                            variant="default"
+                                            leadingVisual={copiedMd5 ? CheckIcon : CopyIcon}
+                                            onClick={handleCopyMd5}
+                                            disabled={!hash}
+                                        >
+                                            复制
+                                        </Button>
+                                    </div>
+                                </div>
+                                <div className="arc-pbox__body">
+                                    <TextInput
+                                        block
+                                        readOnly
+                                        monospace
+                                        className="tool-instant__output"
+                                        value={hash}
+                                        placeholder="…"
+                                        aria-label="un_k 计算结果"
+                                        onFocus={(e) => e.currentTarget.select()}
+                                    />
+                                </div>
+                            </section>
 
-                <section className="arc-pbox">
-                    <div className="arc-pbox__header">
-                        <div className="arc-pbox__heading-group">
-                            <h3 className="arc-pbox__title">Z-A 字典排序并处理</h3>
-                            {count > 0 && <CounterLabel>{count} 项</CounterLabel>}
-                        </div>
-                        <div className="arc-pbox__actions">
-                            <ButtonGroup>
-                                <Button
-                                    type="button"
-                                    size="small"
-                                    leadingVisual={copied ? CheckIcon : CopyIcon}
-                                    onClick={handleCopy}
-                                    disabled={!result}
-                                >
-                                    {copied ? '已复制' : '复制'}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="small"
-                                    variant="primary"
-                                    leadingVisual={DownloadIcon}
-                                    onClick={handleDownload}
-                                    disabled={!result}
-                                >
-                                    下载
-                                </Button>
-                            </ButtonGroup>
-                        </div>
-                    </div>
-                    <div className="arc-pbox__body">
-                        <Textarea
-                            id="un-output"
-                            block
-                            rows={5}
-                            resize="vertical"
-                            value={result}
-                            readOnly
-                            placeholder={
-                                'Z-A 降序排列并拼接为 key&value$\naegleseeker|2|103&1$\n…'
-                            }
-                            spellCheck={false}
-                            style={{
-                                fontFamily: 'var(--fontStack-monospace)',
-                                backgroundColor: 'var(--bgColor-muted)',
-                            }}
-                        />
-                    </div>
-                </section>
-
-                <section className="arc-pbox">
-                    <div className="arc-pbox__header">
-                        <div className="arc-pbox__heading-group">
-                            <h3 className="arc-pbox__title">计算 un_k</h3>
-                        </div>
-                        <div className="arc-pbox__actions">
-                            <Button
-                                type="button"
-                                size="small"
-                                leadingVisual={copiedMd5 ? CheckIcon : CopyIcon}
-                                onClick={handleCopyMd5}
-                                disabled={!hash}
-                            >
-                                {copiedMd5 ? '已复制' : '复制'}
-                            </Button>
-                        </div>
-                    </div>
-                    <div className="arc-pbox__body">
-                        <div className="tool-instant__result">
-                            <code className="tool-instant__code">{hash || '…'}</code>
-                        </div>
-                    </div>
-                </section>
+                            <section className="arc-pbox arc-json-box">
+                                <div className="arc-pbox__header">
+                                    <div className="arc-pbox__heading-group">
+                                        <h3 className="arc-pbox__title">Z-A 字典排序</h3>
+                                        {count > 0 && <CounterLabel>{count}</CounterLabel>}
+                                    </div>
+                                    <div className="arc-pbox__actions">
+                                        <ButtonGroup>
+                                            <Button
+                                                type="button"
+                                                size="small"
+                                                leadingVisual={copied ? CheckIcon : CopyIcon}
+                                                onClick={handleCopy}
+                                                disabled={!result}
+                                            >
+                                                复制
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                size="small"
+                                                variant="primary"
+                                                leadingVisual={DownloadIcon}
+                                                onClick={handleDownload}
+                                                disabled={!result}
+                                            >
+                                                下载
+                                            </Button>
+                                        </ButtonGroup>
+                                    </div>
+                                </div>
+                                <div className="arc-json-box__meta">
+                                    <code>un_za.txt</code>
+                                </div>
+                                <div className="arc-json-box__body">
+                                    <Textarea
+                                        id="un-output"
+                                        className="arc-json-box__code"
+                                        block
+                                        rows={14}
+                                        resize="vertical"
+                                        value={result}
+                                        readOnly
+                                        placeholder="…"
+                                        spellCheck={false}
+                                        aria-label="Z-A 字典排序并处理输出"
+                                    />
+                                </div>
+                            </section>
+                        </aside>
+                    }
+                />
             </div>
         </PrimerRoot>
     );

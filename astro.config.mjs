@@ -36,6 +36,9 @@ export default defineConfig({
         },
     },
     vite: {
+        build: {
+            cssCodeSplit: false,
+        },
         ssr: {
             noExternal: ['@primer/react', '@primer/octicons-react'],
         },
