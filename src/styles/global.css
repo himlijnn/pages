@@ -515,7 +515,7 @@ html[data-home='false'] .site-main > .wrap {
     row-gap: 0.15em;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: clamp(2.75rem, 11vw, 4.5rem);
+    font-size: 4.5rem;
     line-height: 1.15;
     text-align: center;
     color: #ffffff;
