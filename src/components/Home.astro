@@ -268,11 +268,14 @@ function formatRelativeDate(date: Date): string {
                 { passive: true },
             );
 
+            let touchX = 0;
             let touchY = 0;
             let touchStartScrollTop = 0;
             document.addEventListener(
                 'touchstart',
                 (e) => {
+                    if (!document.getElementById('blog-sheet')) return;
+                    touchX = e.touches[0]?.clientX ?? 0;
                     touchY = e.touches[0]?.clientY ?? 0;
                     const sheet = document.getElementById('blog-sheet');
                     touchStartScrollTop = sheet ? sheet.scrollTop : 0;
@@ -280,12 +283,28 @@ function formatRelativeDate(date: Date): string {
                 { passive: true },
             );
             document.addEventListener(
+                'touchmove',
+                (e) => {
+                    if (
+                        document.documentElement.getAttribute('data-home') === 'true' &&
+                        document.documentElement.getAttribute('data-blog-open') !== 'true' &&
+                        document.getElementById('blog-sheet')
+                    ) {
+                        e.preventDefault();
+                    }
+                },
+                { passive: false },
+            );
+            document.addEventListener(
                 'touchend',
                 (e) => {
                     const sheet = document.getElementById('blog-sheet');
                     if (!sheet) return;
+                    const endX = e.changedTouches[0]?.clientX ?? touchX;
                     const endY = e.changedTouches[0]?.clientY ?? touchY;
+                    const dx = touchX - endX;
                     const dy = touchY - endY;
+                    if (Math.abs(dy) < Math.abs(dx)) return;
                     const isOpen =
                         document.documentElement.getAttribute('data-blog-open') ===
                         'true';

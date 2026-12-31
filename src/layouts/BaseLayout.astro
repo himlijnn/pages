@@ -113,6 +113,9 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
                             Math.round(h) + 'px',
                         );
                     }
+                    if (!target && window.scrollY !== 0) {
+                        window.scrollTo(0, 0);
+                    }
                 };
                 syncAppHeight();
                 if (!window.__appHeightBound) {
