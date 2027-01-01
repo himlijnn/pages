@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { render } from 'astro:content';
 import { getImage } from 'astro:assets';
-import { ArrowLeftIcon, ArrowRightIcon, CalendarIcon } from '@primer/octicons-react';
+import { ArrowLeftIcon, ArrowRightIcon, CalendarIcon, EyeIcon } from '@primer/octicons-react';
 import PageShell from './PageShell.astro';
 import ArticleToc from '../react/ArticleToc';
 import { getBlogAssetMeta, resolveBlogCover, resolveBlogHtmlAssets } from '../utils/blogCover';
@@ -108,6 +108,12 @@ const metaDescription =
                     <CalendarIcon size={16} />
                     <time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
                 </span>
+                {post.id !== 'about' && (
+                    <span class="post-page__stat" data-stat-view={post.id} hidden>
+                        <EyeIcon size={16} />
+                        <span data-stat-num></span>
+                    </span>
+                )}
                 {post.data.tags.length > 0 && (
                     <div class="post-page__tags">
                         {post.data.tags.map((tag) => (

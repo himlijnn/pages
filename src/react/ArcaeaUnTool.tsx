@@ -9,6 +9,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { copyText } from '../utils/clipboard';
 import { md5 } from '../utils/md5';
+import { recordToolCopy } from '../utils/stats';
 import PrimerRoot from './PrimerRoot';
 import { ResizableSplit } from './arcaea-data/PrimerFormPrimitives';
 
@@ -68,6 +69,7 @@ export default function ArcaeaUnTool() {
         if (!result) return;
         if (await copyText(result)) {
             setCopied(true);
+            void recordToolCopy('arcaea-un');
             window.setTimeout(() => setCopied(false), 1500);
         }
     };
@@ -76,6 +78,7 @@ export default function ArcaeaUnTool() {
         if (!hash) return;
         if (await copyText(hash)) {
             setCopiedMd5(true);
+            void recordToolCopy('arcaea-un');
             window.setTimeout(() => setCopiedMd5(false), 1500);
         }
     };

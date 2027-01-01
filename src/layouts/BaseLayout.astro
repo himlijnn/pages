@@ -193,11 +193,72 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
 
         <script>
             import { copyText } from '../utils/clipboard';
+            import { fetchStats, recordBlogView } from '../utils/stats';
 
             const w = window as Window & {
                 __codeCopyBound?: boolean;
                 __backToTopBound?: boolean;
+                __statsBound?: boolean;
             };
+            if (!w.__statsBound) {
+                w.__statsBound = true;
+                const syncPageStats = () => {
+                    const viewEl = document.querySelector<HTMLElement>('[data-stat-view]');
+                    if (viewEl) {
+                        const slug = viewEl.getAttribute('data-stat-view');
+                        const numEl = viewEl.querySelector<HTMLElement>('[data-stat-num]');
+                        if (slug && numEl) {
+                            void recordBlogView(slug).then((count) => {
+                                if (typeof count === 'number') {
+                                    numEl.textContent = String(count);
+                                    viewEl.hidden = false;
+                                }
+                            });
+                        }
+                    }
+
+                    const toolEl = document.querySelector<HTMLElement>('[data-stat-tool]');
+                    if (toolEl) {
+                        const id = toolEl.getAttribute('data-stat-tool');
+                        const numEl = toolEl.querySelector<HTMLElement>('[data-stat-num]');
+                        if (id && numEl) {
+                            const key = `tool:${id}`;
+                            void fetchStats([key]).then((res) => {
+                                const count = res?.[key];
+                                if (typeof count === 'number') {
+                                    numEl.textContent = String(count);
+                                    toolEl.hidden = false;
+                                }
+                            });
+                        }
+                    }
+                };
+
+                window.addEventListener('stats-update', (ev) => {
+                    const detail = (ev as CustomEvent<{ key: string; count: number }>).detail;
+                    if (!detail) return;
+                    if (detail.key.startsWith('tool:')) {
+                        const id = detail.key.slice(5);
+                        const el = document.querySelector<HTMLElement>(`[data-stat-tool="${id}"]`);
+                        const numEl = el?.querySelector<HTMLElement>('[data-stat-num]');
+                        if (el && numEl) {
+                            numEl.textContent = String(detail.count);
+                            el.hidden = false;
+                        }
+                    } else if (detail.key.startsWith('blog:')) {
+                        const slug = detail.key.slice(5);
+                        const el = document.querySelector<HTMLElement>(`[data-stat-view="${slug}"]`);
+                        const numEl = el?.querySelector<HTMLElement>('[data-stat-num]');
+                        if (el && numEl) {
+                            numEl.textContent = String(detail.count);
+                            el.hidden = false;
+                        }
+                    }
+                });
+
+                document.addEventListener('astro:page-load', syncPageStats);
+                syncPageStats();
+            }
             if (!w.__codeCopyBound) {
                 w.__codeCopyBound = true;
                 document.addEventListener('click', async (e) => {

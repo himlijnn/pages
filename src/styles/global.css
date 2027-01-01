@@ -934,10 +934,12 @@ a.blog-card:focus-visible,
     font-size: var(--text-body-size-small, 0.75rem);
 }
 
-.blog-card__date {
+.blog-card__date,
+.blog-card__stat {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    font-variant-numeric: tabular-nums;
 }
 
 .blog-card__excerpt {
@@ -1511,10 +1513,16 @@ a.blog__toc-link:focus-visible,
     white-space: pre-line;
 }
 
-.post-page__date {
+.post-page__date,
+.post-page__stat {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    font-variant-numeric: tabular-nums;
+}
+
+.post-page__stat[hidden] {
+    display: none;
 }
 
 .post-page__tags {
@@ -1648,7 +1656,8 @@ html[data-color-mode='dark'] .primer-label--brown { border-color: var(--display-
 
 @media (max-width: 767px) {
     .post-page__meta,
-    .blog-card__meta {
+    .blog-card__meta,
+    .tool-card__meta {
         font-size: var(--text-body-size-medium, 0.875rem);
     }
 
@@ -2539,10 +2548,14 @@ a.tool-card:not(.tool-card--instant):focus-visible,
     overflow: hidden;
 }
 
-.tool-card__tags {
+.tool-card__meta {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 5px 8px;
+    margin: 0;
+    color: var(--fgColor-muted);
+    font-size: var(--text-body-size-small, 0.75rem);
 }
 
 .codec-tool {

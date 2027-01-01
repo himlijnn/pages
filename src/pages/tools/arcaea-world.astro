@@ -1,5 +1,5 @@
 ---
-import { ArrowLeftIcon } from '@primer/octicons-react';
+import { ArrowLeftIcon, PulseIcon } from '@primer/octicons-react';
 import PageShell from '../../components/PageShell.astro';
 import ArcaeaWorldTool from '../../react/ArcaeaWorldTool';
 import toolListData from '../../assets/tools/toollist.json';
@@ -23,20 +23,22 @@ const tags = meta?.tags ?? [];
 
         <header class="post-page__head primer-enter" style="animation-delay: 40ms;">
             <h1 class="post-page__title">{title}</h1>
-            {(description || tags.length > 0) && (
-                <div class="post-page__meta">
-                    {description && <span>{description}</span>}
-                    {tags.length > 0 && (
-                        <div class="post-page__tags">
-                            {tags.map((tag) => (
-                                <span class={`primer-label primer-label--${getTagTone(tag)}`}>
-                                    {tag}
-                                </span>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            )}
+            <div class="post-page__meta">
+                {description && <span>{description}</span>}
+                <span class="post-page__stat" data-stat-tool="arcaea-world" hidden>
+                    <PulseIcon size={16} />
+                    <span data-stat-num></span>
+                </span>
+                {tags.length > 0 && (
+                    <div class="post-page__tags">
+                        {tags.map((tag) => (
+                            <span class={`primer-label primer-label--${getTagTone(tag)}`}>
+                                {tag}
+                            </span>
+                        ))}
+                    </div>
+                )}
+            </div>
         </header>
 
         <div class="article-body primer-enter" style="animation-delay: 80ms;">

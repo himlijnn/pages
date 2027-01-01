@@ -16,10 +16,12 @@ import {
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { copyText } from '../../utils/clipboard';
+import { recordToolCopy } from '../../utils/stats';
 import type { ValidationIssue } from '../../utils/arcaeaDataSchema';
 
 interface Props {
     title: string;
+    toolId?: string;
     jsonText: string;
     fileName: string;
     errors: ValidationIssue[];
@@ -36,6 +38,7 @@ interface Props {
 
 export default function JsonPreviewPanel({
     title,
+    toolId,
     jsonText,
     fileName,
     errors,
@@ -93,6 +96,7 @@ export default function JsonPreviewPanel({
         if (pendingRequiredCount > 0) onRevealValidation?.();
         if (await copyText(jsonText)) {
             setCopied(true);
+            if (toolId) void recordToolCopy(toolId);
             window.setTimeout(() => setCopied(false), 1500);
         }
     };

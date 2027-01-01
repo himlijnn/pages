@@ -1225,6 +1225,7 @@ export default function UnlocksGenerator() {
             right={
                 <JsonPreviewPanel
                 title="JSON"
+                toolId="arcaea-unlocks"
                 jsonText={jsonText}
                 fileName={`unlocks_${state.songId.trim() || 'song'}_${state.ratingClass}.json`}
                 errors={errors}

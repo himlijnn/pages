@@ -1178,6 +1178,7 @@ export default function WorldMapGenerator() {
             right={
                 <JsonPreviewPanel
                     title="JSON"
+                    toolId="arcaea-world"
                     jsonText={jsonText}
                     fileName={`map_${state.mapId.trim() || 'world'}.json`}
                     errors={errors}

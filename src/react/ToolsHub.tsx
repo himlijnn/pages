@@ -4,14 +4,16 @@ import {
     ChevronRightIcon,
     CodeSquareIcon,
     CopyIcon,
+    PulseIcon,
     SearchIcon,
     UploadIcon,
     XIcon,
     ZapIcon,
 } from '@primer/octicons-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { copyText } from '../utils/clipboard';
 import { md5, md5Bytes } from '../utils/md5';
+import { fetchStats, recordToolCopy } from '../utils/stats';
 import { getTagTone } from '../utils/tagTone';
 import PrimerRoot from './PrimerRoot';
 
@@ -59,6 +61,7 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
         if (!digest) return;
         if (await copyText(digest)) {
             setCopied(true);
+            void recordToolCopy('md5');
             window.setTimeout(() => setCopied(false), 1500);
         }
     };
@@ -158,6 +161,27 @@ function InstantMd5Box({ placeholder }: { placeholder?: string }) {
 
 export default function ToolsHub({ tools }: Props) {
     const [query, setQuery] = useState('');
+    const [counts, setCounts] = useState<Record<string, number>>({});
+
+    useEffect(() => {
+        let active = true;
+        const keys = tools.map((t) => `tool:${t.id}`);
+        if (keys.length > 0) {
+            void fetchStats(keys).then((res) => {
+                if (active && res) setCounts(res);
+            });
+        }
+        const onUpdate = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ key: string; count: number }>).detail;
+            if (!detail || !detail.key.startsWith('tool:')) return;
+            setCounts((prev) => ({ ...prev, [detail.key]: detail.count }));
+        };
+        window.addEventListener('stats-update', onUpdate);
+        return () => {
+            active = false;
+            window.removeEventListener('stats-update', onUpdate);
+        };
+    }, [tools]);
 
     const sorted = useMemo(
         () => [...tools].sort((a, b) => (b.idx ?? 0) - (a.idx ?? 0)),
@@ -247,16 +271,24 @@ export default function ToolsHub({ tools }: Props) {
                                             <Label size="small">{tool.badge}</Label>
                                         )}
                                     </div>
-                                    {tool.tags && tool.tags.length > 0 && (
-                                        <div className="tool-card__tags">
-                                            {tool.tags.map((tag) => (
-                                                <span
-                                                    key={tag}
-                                                    className={`primer-label primer-label--${getTagTone(tag)}`}
-                                                >
-                                                    {tag}
+                                    {(counts[`tool:${tool.id}`] !== undefined ||
+                                        (tool.tags && tool.tags.length > 0)) && (
+                                        <div className="tool-card__meta">
+                                            {counts[`tool:${tool.id}`] !== undefined && (
+                                                <span className="blog-card__stat">
+                                                    <PulseIcon size={16} />
+                                                    <span>{counts[`tool:${tool.id}`]}</span>
                                                 </span>
-                                            ))}
+                                            )}
+                                            {tool.tags &&
+                                                tool.tags.map((tag) => (
+                                                    <span
+                                                        key={tag}
+                                                        className={`primer-label primer-label--${getTagTone(tag)}`}
+                                                    >
+                                                        {tag}
+                                                    </span>
+                                                ))}
                                         </div>
                                     )}
                                     {tool.description && (
@@ -291,16 +323,24 @@ export default function ToolsHub({ tools }: Props) {
                                             <ChevronRightIcon size={16} />
                                         </span>
                                     </div>
-                                    {tool.tags && tool.tags.length > 0 && (
-                                        <div className="tool-card__tags">
-                                            {tool.tags.map((tag) => (
-                                                <span
-                                                    key={tag}
-                                                    className={`primer-label primer-label--${getTagTone(tag)}`}
-                                                >
-                                                    {tag}
+                                    {(counts[`tool:${tool.id}`] !== undefined ||
+                                        (tool.tags && tool.tags.length > 0)) && (
+                                        <div className="tool-card__meta">
+                                            {counts[`tool:${tool.id}`] !== undefined && (
+                                                <span className="blog-card__stat">
+                                                    <PulseIcon size={16} />
+                                                    <span>{counts[`tool:${tool.id}`]}</span>
                                                 </span>
-                                            ))}
+                                            )}
+                                            {tool.tags &&
+                                                tool.tags.map((tag) => (
+                                                    <span
+                                                        key={tag}
+                                                        className={`primer-label primer-label--${getTagTone(tag)}`}
+                                                    >
+                                                        {tag}
+                                                    </span>
+                                                ))}
                                         </div>
                                     )}
                                     {tool.description && (

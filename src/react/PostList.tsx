@@ -4,8 +4,9 @@ import {
     SegmentedControl,
     TextInput,
 } from '@primer/react';
-import { CalendarIcon, SearchIcon, XIcon } from '@primer/octicons-react';
+import { CalendarIcon, EyeIcon, SearchIcon, XIcon } from '@primer/octicons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { fetchStats } from '../utils/stats';
 import { getTagTone } from '../utils/tagTone';
 import PrimerRoot from './PrimerRoot';
 
@@ -34,6 +35,7 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
     const [query, setQuery] = useState('');
     const [isTwoCol, setIsTwoCol] = useState(true);
     const [activeStopIdx, setActiveStopIdx] = useState(0);
+    const [counts, setCounts] = useState<Record<string, number>>({});
     const railRef = useRef<HTMLDivElement>(null);
     const pointerStartYRef = useRef<number | null>(null);
     const draggingRef = useRef(false);
@@ -48,6 +50,26 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
         mql.addEventListener('change', sync);
         return () => mql.removeEventListener('change', sync);
     }, []);
+
+    useEffect(() => {
+        let active = true;
+        const keys = posts.map((p) => `blog:${p.slug}`);
+        if (keys.length > 0) {
+            void fetchStats(keys).then((res) => {
+                if (active && res) setCounts(res);
+            });
+        }
+        const onUpdate = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ key: string; count: number }>).detail;
+            if (!detail || !detail.key.startsWith('blog:')) return;
+            setCounts((prev) => ({ ...prev, [detail.key]: detail.count }));
+        };
+        window.addEventListener('stats-update', onUpdate);
+        return () => {
+            active = false;
+            window.removeEventListener('stats-update', onUpdate);
+        };
+    }, [posts]);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -213,6 +235,12 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
                     <CalendarIcon size={16} />
                     <time dateTime={p.dateISO}>{p.dateLabel}</time>
                 </span>
+                {counts[`blog:${p.slug}`] !== undefined && (
+                    <span className="blog-card__stat">
+                        <EyeIcon size={16} />
+                        <span>{counts[`blog:${p.slug}`]}</span>
+                    </span>
+                )}
                 {p.tags.map((t) => (
                     <span
                         key={t}
