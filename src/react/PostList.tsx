@@ -6,7 +6,7 @@ import {
 } from '@primer/react';
 import { CalendarIcon, EyeIcon, SearchIcon, XIcon } from '@primer/octicons-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { fetchStats } from '../utils/stats';
+import { fetchStats, formatCompactCount } from '../utils/stats';
 import { getTagTone } from '../utils/tagTone';
 import PrimerRoot from './PrimerRoot';
 
@@ -231,16 +231,16 @@ export default function PostList({ posts, isPrimaryPage = false }: Props) {
             )}
             <CardTitleTag className="blog-card__title">{p.title}</CardTitleTag>
             <p className="blog-card__meta">
+                {(counts[`blog:${p.slug}`] ?? 0) > 0 && (
+                    <span className="blog-card__stat">
+                        <EyeIcon size={16} />
+                        <span>{formatCompactCount(counts[`blog:${p.slug}`])}</span>
+                    </span>
+                )}
                 <span className="blog-card__date">
                     <CalendarIcon size={16} />
                     <time dateTime={p.dateISO}>{p.dateLabel}</time>
                 </span>
-                {counts[`blog:${p.slug}`] !== undefined && (
-                    <span className="blog-card__stat">
-                        <EyeIcon size={16} />
-                        <span>{counts[`blog:${p.slug}`]}</span>
-                    </span>
-                )}
                 {p.tags.map((t) => (
                     <span
                         key={t}

@@ -23,6 +23,10 @@ function getDeviceId(): string {
     }
 }
 
+export function formatCompactCount(count: number): string {
+    return count > 999 ? '999+' : String(count);
+}
+
 export function emitStatUpdate(key: string, count: number): void {
     if (typeof window === 'undefined') return;
     window.dispatchEvent(new CustomEvent('stats-update', { detail: { key, count } }));

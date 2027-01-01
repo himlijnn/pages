@@ -13,7 +13,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { copyText } from '../utils/clipboard';
 import { md5, md5Bytes } from '../utils/md5';
-import { fetchStats, recordToolCopy } from '../utils/stats';
+import { fetchStats, formatCompactCount, recordToolCopy } from '../utils/stats';
 import { getTagTone } from '../utils/tagTone';
 import PrimerRoot from './PrimerRoot';
 
@@ -271,13 +271,13 @@ export default function ToolsHub({ tools }: Props) {
                                             <Label size="small">{tool.badge}</Label>
                                         )}
                                     </div>
-                                    {(counts[`tool:${tool.id}`] !== undefined ||
+                                    {((counts[`tool:${tool.id}`] ?? 0) > 0 ||
                                         (tool.tags && tool.tags.length > 0)) && (
                                         <div className="tool-card__meta">
-                                            {counts[`tool:${tool.id}`] !== undefined && (
+                                            {(counts[`tool:${tool.id}`] ?? 0) > 0 && (
                                                 <span className="blog-card__stat">
                                                     <PulseIcon size={16} />
-                                                    <span>{counts[`tool:${tool.id}`]}</span>
+                                                    <span>{formatCompactCount(counts[`tool:${tool.id}`])}</span>
                                                 </span>
                                             )}
                                             {tool.tags &&
@@ -323,13 +323,13 @@ export default function ToolsHub({ tools }: Props) {
                                             <ChevronRightIcon size={16} />
                                         </span>
                                     </div>
-                                    {(counts[`tool:${tool.id}`] !== undefined ||
+                                    {((counts[`tool:${tool.id}`] ?? 0) > 0 ||
                                         (tool.tags && tool.tags.length > 0)) && (
                                         <div className="tool-card__meta">
-                                            {counts[`tool:${tool.id}`] !== undefined && (
+                                            {(counts[`tool:${tool.id}`] ?? 0) > 0 && (
                                                 <span className="blog-card__stat">
                                                     <PulseIcon size={16} />
-                                                    <span>{counts[`tool:${tool.id}`]}</span>
+                                                    <span>{formatCompactCount(counts[`tool:${tool.id}`])}</span>
                                                 </span>
                                             )}
                                             {tool.tags &&

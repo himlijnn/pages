@@ -104,16 +104,16 @@ const metaDescription =
                 />
             )}
             <div class="post-page__meta">
-                <span class="post-page__date">
-                    <CalendarIcon size={16} />
-                    <time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
-                </span>
                 {post.id !== 'about' && (
                     <span class="post-page__stat" data-stat-view={post.id} hidden>
                         <EyeIcon size={16} />
                         <span data-stat-num></span>
                     </span>
                 )}
+                <span class="post-page__date">
+                    <CalendarIcon size={16} />
+                    <time datetime={post.data.pubDate.toISOString()}>{dateStr}</time>
+                </span>
                 {post.data.tags.length > 0 && (
                     <div class="post-page__tags">
                         {post.data.tags.map((tag) => (

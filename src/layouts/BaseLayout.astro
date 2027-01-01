@@ -202,34 +202,33 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
             };
             if (!w.__statsBound) {
                 w.__statsBound = true;
+                const applyStatEl = (el: HTMLElement | null, count: number | undefined | null) => {
+                    if (!el) return;
+                    const numEl = el.querySelector<HTMLElement>('[data-stat-num]');
+                    if (!numEl) return;
+                    if (typeof count === 'number' && count > 0) {
+                        numEl.textContent = String(count);
+                        el.hidden = false;
+                    } else {
+                        el.hidden = true;
+                    }
+                };
+
                 const syncPageStats = () => {
                     const viewEl = document.querySelector<HTMLElement>('[data-stat-view]');
                     if (viewEl) {
                         const slug = viewEl.getAttribute('data-stat-view');
-                        const numEl = viewEl.querySelector<HTMLElement>('[data-stat-num]');
-                        if (slug && numEl) {
-                            void recordBlogView(slug).then((count) => {
-                                if (typeof count === 'number') {
-                                    numEl.textContent = String(count);
-                                    viewEl.hidden = false;
-                                }
-                            });
+                        if (slug) {
+                            void recordBlogView(slug).then((count) => applyStatEl(viewEl, count));
                         }
                     }
 
                     const toolEl = document.querySelector<HTMLElement>('[data-stat-tool]');
                     if (toolEl) {
                         const id = toolEl.getAttribute('data-stat-tool');
-                        const numEl = toolEl.querySelector<HTMLElement>('[data-stat-num]');
-                        if (id && numEl) {
+                        if (id) {
                             const key = `tool:${id}`;
-                            void fetchStats([key]).then((res) => {
-                                const count = res?.[key];
-                                if (typeof count === 'number') {
-                                    numEl.textContent = String(count);
-                                    toolEl.hidden = false;
-                                }
-                            });
+                            void fetchStats([key]).then((res) => applyStatEl(toolEl, res?.[key]));
                         }
                     }
                 };
@@ -239,20 +238,16 @@ const canonicalUrl = new URL(canonicalPath, SITE.url).href;
                     if (!detail) return;
                     if (detail.key.startsWith('tool:')) {
                         const id = detail.key.slice(5);
-                        const el = document.querySelector<HTMLElement>(`[data-stat-tool="${id}"]`);
-                        const numEl = el?.querySelector<HTMLElement>('[data-stat-num]');
-                        if (el && numEl) {
-                            numEl.textContent = String(detail.count);
-                            el.hidden = false;
-                        }
+                        applyStatEl(
+                            document.querySelector<HTMLElement>(`[data-stat-tool="${id}"]`),
+                            detail.count,
+                        );
                     } else if (detail.key.startsWith('blog:')) {
                         const slug = detail.key.slice(5);
-                        const el = document.querySelector<HTMLElement>(`[data-stat-view="${slug}"]`);
-                        const numEl = el?.querySelector<HTMLElement>('[data-stat-num]');
-                        if (el && numEl) {
-                            numEl.textContent = String(detail.count);
-                            el.hidden = false;
-                        }
+                        applyStatEl(
+                            document.querySelector<HTMLElement>(`[data-stat-view="${slug}"]`),
+                            detail.count,
+                        );
                     }
                 });
 
